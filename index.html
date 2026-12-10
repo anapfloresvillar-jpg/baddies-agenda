@@ -111,6 +111,15 @@ nav button.activo{color:var(--vino)}
 .barra i{display:block;height:100%;background:var(--vino);border-radius:4px}
 .lista-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--linea)}
 .lista-item:last-child{border-bottom:0}
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.foto{position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--linea)}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .quitar{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;padding:0;background:rgba(59,33,41,.75);color:#fff;font-size:15px;line-height:24px}
+.agregar-foto{width:76px;height:76px;border-radius:12px;border:1.5px dashed var(--vino);background:transparent;color:var(--vino);font-size:12px;font-weight:600;padding:4px;line-height:1.2}
+.mini{width:40px;height:40px;border-radius:8px;object-fit:cover;margin:6px 4px 0 0;background:var(--linea)}
+.visor{position:fixed;inset:0;background:rgba(20,10,14,.92);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.visor.abierto{display:flex}
+.visor img{max-width:100%;max-height:100%;border-radius:12px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;
   padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.ver{opacity:1}
@@ -139,6 +148,7 @@ nav button.activo{color:var(--vino)}
 
 <div class="velo" id="velo"><div class="hoja" id="hoja"></div></div>
 <div class="toast" id="toast"></div>
+<div class="visor" id="visor"><img alt="Diseño"></div>
 
 <script>
 /* ============ DATOS ============ */
@@ -179,6 +189,25 @@ function guardar(){
   try{ localStorage.setItem(CLAVE, JSON.stringify(D)); }
   catch(e){ aviso('No se pudo guardar en este dispositivo'); }
 }
+
+/* ============ IMÁGENES (IndexedDB) ============ */
+let _db=null;
+function idb(){ if(_db) return _db; _db=new Promise((ok,mal)=>{ try{ const q=indexedDB.open('baddies-imagenes',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('img'); q.onsuccess=()=>ok(q.result); q.onerror=()=>mal(q.error);}catch(e){mal(e)} }); return _db; }
+async function imgOp(modo, fn){ const db=await idb(); return new Promise((ok,mal)=>{ const tx=db.transaction('img',modo); const st=tx.objectStore('img'); const q=fn(st); tx.oncomplete=()=>ok(q&&q.result); tx.onerror=()=>mal(tx.error); }); }
+const imgGet = id => imgOp('readonly', st=>st.get(id)).catch(()=>null);
+const imgPut = (id,data) => imgOp('readwrite', st=>st.put(data,id));
+const imgDel = id => imgOp('readwrite', st=>st.delete(id)).catch(()=>{});
+async function borrarImagenes(citas){ for(const c of citas) for(const id of (c.imagenes||[])) await imgDel(id); }
+// reduce la foto a máx. 1280 px para que no llene el teléfono
+function comprimir(file){ return new Promise((ok,mal)=>{ const url=URL.createObjectURL(file); const im=new Image();
+  im.onload=()=>{ const M=1280, k=Math.min(1,M/Math.max(im.width,im.height)); const cv=document.createElement('canvas');
+    cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url); ok(cv.toDataURL('image/jpeg',0.8)); };
+  im.onerror=()=>{URL.revokeObjectURL(url); mal(new Error('imagen'));}; im.src=url; }); }
+// pinta las <img data-img="id"> que haya en pantalla
+async function pintarImagenes(raiz=document){ for(const el of raiz.querySelectorAll('img[data-img]:not([src])')){ const d=await imgGet(el.dataset.img); if(d) el.src=d; } }
+function verImagen(src){ const v=$('#visor'); v.querySelector('img').src=src; v.classList.add('abierto'); }
 
 /* ============ UTILIDADES ============ */
 const $ = s => document.querySelector(s);
@@ -258,6 +287,7 @@ function vAgenda(){
           ${c.estado!=='agendada'?`<span class="chip ${c.estado==='completada'?'ok':'gris'}">${ESTADOS[c.estado]}</span>`:''}
           ${c.monto!==''&&c.monto!=null?`<span class="chip">${dinero(c.monto)}</span>`:''}
           ${D.usarAnticipo && c.anticipo ? `<span class="chip alerta">Anticipo ${dinero(c.anticipo)}</span>`:''}
+          ${(c.imagenes||[]).length?`<div>${c.imagenes.slice(0,3).map(id=>`<img class="mini" data-img="${id}" alt="">`).join('')}</div>`:''}
         </div></div>`;
     });
     // huecos libres dentro del horario
@@ -269,6 +299,7 @@ function vAgenda(){
   }
   $('#vista').innerHTML = html;
   const s=$('#semana .sel'); if(s) s.scrollIntoView({inline:'center',block:'nearest'});
+  pintarImagenes($('#vista'));
 }
 
 function huecos(fecha, citas, h){
@@ -308,6 +339,9 @@ function formCita(cita, preset={}){
       </div>
       ${D.usarAnticipo?`<label>Anticipo recibido ($)</label><input name="anticipo" type="number" inputmode="decimal" min="0" step="any" value="${c.anticipo??''}">`:''}
       ${cita?`<label>Estado</label><select name="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${c.estado===k?'selected':''}>${v}</option>`).join('')}</select>`:''}
+      <label>Diseño de referencia</label>
+      <div class="fotos" id="fotos"></div>
+      <input type="file" id="inFoto" accept="image/*" multiple hidden>
       <label>Notas</label>
       <textarea name="notas" placeholder="Diseño, largo, color…">${esc(c.notas||'')}</textarea>
       <div id="avisos"></div>
@@ -323,6 +357,24 @@ function formCita(cita, preset={}){
 
   const f = $('#fCita');
   let sel = [...c.servicios];
+  // fotos: ids guardados + nuevas (aún sin guardar)
+  let fotos = (c.imagenes||[]).map(id=>({id, guardada:true}));
+  const quitadas = [];
+  const pintarFotos = () => {
+    $('#fotos').innerHTML = fotos.map((x,i)=>`<div class="foto"><img ${x.data?`src="${x.data}"`:`data-img="${x.id}"`} data-ver="${i}" alt="Diseño"><button type="button" class="quitar" data-quitar-foto="${i}" aria-label="Quitar">×</button></div>`).join('')
+      + `<button type="button" class="agregar-foto" id="btnFoto">+ Agregar imagen</button>`;
+    pintarImagenes($('#fotos'));
+  };
+  pintarFotos();
+  $('#fotos').addEventListener('click', async e=>{
+    if(e.target.closest('#btnFoto')){ $('#inFoto').click(); return; }
+    const q=e.target.closest('[data-quitar-foto]'); if(q){ const [x]=fotos.splice(Number(q.dataset.quitarFoto),1); if(x.guardada) quitadas.push(x.id); pintarFotos(); return; }
+    const v=e.target.closest('[data-ver]'); if(v && v.src) verImagen(v.src);
+  });
+  $('#inFoto').addEventListener('change', async e=>{
+    for(const file of e.target.files){ try{ fotos.push({id:uid(), data:await comprimir(file)}); }catch(err){ aviso('No se pudo leer una imagen'); } }
+    e.target.value=''; pintarFotos();
+  });
   const recalcular = () => {
     const dur = sel.reduce((a,id)=>a+(Number(servicio(id)?.duracion)||0),0);
     if(dur){
@@ -359,7 +411,7 @@ function formCita(cita, preset={}){
   ['fecha','hora'].forEach(n=>f[n].addEventListener('input',validar)); f.duracion.addEventListener('change',validar);
   validar();
 
-  f.addEventListener('submit', e=>{
+  f.addEventListener('submit', async e=>{
     e.preventDefault();
     if(!sel.length){ aviso('Elige al menos un servicio'); return; }
     const nombre=f.nombre.value.trim();
@@ -370,8 +422,13 @@ function formCita(cita, preset={}){
       clientaId:k.id, fecha:f.fecha.value, hora:f.hora.value, servicios:sel,
       duracion:Number(f.duracion.value), monto:f.monto.value===''?'':Number(f.monto.value),
       anticipo: f.anticipo ? (f.anticipo.value===''?'':Number(f.anticipo.value)) : (c.anticipo??''),
-      estado: f.estado ? f.estado.value : c.estado, notas:f.notas.value.trim()
+      estado: f.estado ? f.estado.value : c.estado, notas:f.notas.value.trim(),
+      imagenes: fotos.map(x=>x.id)
     };
+    try{
+      for(const x of fotos) if(x.data) await imgPut(x.id, x.data);
+      for(const id of quitadas) await imgDel(id);
+    }catch(err){ aviso('No se pudieron guardar las imágenes'); datos.imagenes=fotos.filter(x=>x.guardada).map(x=>x.id); }
     if(cita) Object.assign(cita, datos); else D.citas.push({id:uid(), creada:new Date().toISOString(), ...datos});
     guardar(); cerrarHoja(); diaSel=datos.fecha; tab='agenda'; render();
     aviso(cita?'Cita actualizada':'Cita agendada ✨');
@@ -417,9 +474,11 @@ function fichaClienta(k){
     </form>
     <h3>Historial · ${dinero(total)} en total</h3>
     <div class="card">${cs.length?cs.map(c=>`<div class="lista-item"><div><b>${deISO(c.fecha).getDate()} ${MESES[deISO(c.fecha).getMonth()].slice(0,3)} ${deISO(c.fecha).getFullYear()}</b>
-      <div class="muted">${esc(c.servicios.map(id=>servicio(id)?.nombre||'—').join(' + '))}</div></div>
+      <div class="muted">${esc(c.servicios.map(id=>servicio(id)?.nombre||'—').join(' + '))}</div>
+      ${(c.imagenes||[]).map(id=>`<img class="mini" data-img="${id}" data-ver-img alt="">`).join('')}</div>
       <div style="text-align:right"><span class="chip ${c.estado==='completada'?'ok':c.estado==='agendada'?'':'gris'}">${ESTADOS[c.estado]}</span>${c.monto!==''?`<div class="muted">${dinero(c.monto)}</div>`:''}</div></div>`).join(''):'<div class="muted">Sin citas todavía.</div>'}</div>
     <button class="btn-peligro" style="width:100%" data-borrar-clienta="${k.id}">Eliminar clienta</button>`);
+  pintarImagenes($('#hoja'));
   $('#fClienta').addEventListener('submit',e=>{e.preventDefault(); const f=e.target;
     k.nombre=f.nombre.value.trim(); k.tel=f.tel.value.trim(); k.notas=f.notas.value.trim();
     guardar(); cerrarHoja(); render(); aviso('Clienta guardada');});
@@ -495,7 +554,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Restaurar</button></div>
       <input type="file" id="archivo" accept=".json,application/json" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.2</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -532,7 +591,9 @@ function formServicio(s){
 }
 
 async function exportar(){
-  const txt=JSON.stringify(D,null,1);
+  const imagenes={};
+  for(const c of D.citas) for(const id of (c.imagenes||[])){ const d=await imgGet(id); if(d) imagenes[id]=d; }
+  const txt=JSON.stringify({...D, imagenesRespaldo:imagenes});
   const nombre=`baddies-respaldo-${fISO(new Date())}.json`;
   try{
     const file=new File([txt],nombre,{type:'application/json'});
@@ -545,7 +606,8 @@ function importar(e){
   const file=e.target.files[0]; if(!file) return;
   const r=new FileReader(); r.onload=()=>{
     try{ const x=JSON.parse(r.result); if(!x.citas||!x.servicios) throw 0;
-      pedirConfirmacion(`Se reemplazarán los datos actuales con el respaldo (${x.citas.length} citas, ${(x.clientas||[]).length} clientas).`,()=>{ D=x; });
+      pedirConfirmacion(`Se reemplazarán los datos actuales con el respaldo (${x.citas.length} citas, ${(x.clientas||[]).length} clientas).`,()=>{ const im=x.imagenesRespaldo||{}; delete x.imagenesRespaldo; D=x;
+        Object.entries(im).forEach(([id,d])=>imgPut(id,d).catch(()=>{})); });
     }catch(err){ aviso('El archivo no es un respaldo válido'); }
   }; r.readAsText(file); e.target.value='';
 }
@@ -576,9 +638,9 @@ document.addEventListener('click', e=>{
     if(c.monto===''){ guardar(); formCita(c); aviso('Marcada como completada. Escribe el cobro 👇'); setTimeout(()=>$('#fCita [name=monto]')?.focus(),300); return; }
     guardar(); cerrarHoja(); render(); aviso('Cita completada'); return; }
   if(ds.wa){ recordatorio(D.citas.find(x=>x.id===ds.wa)); return; }
-  if(ds.borrarCita){ pedirConfirmacion('Se eliminará esta cita.',()=>{D.citas=D.citas.filter(c=>c.id!==ds.borrarCita);}); return; }
+  if(ds.borrarCita){ pedirConfirmacion('Se eliminará esta cita.',()=>{borrarImagenes(D.citas.filter(c=>c.id===ds.borrarCita)); D.citas=D.citas.filter(c=>c.id!==ds.borrarCita);}); return; }
   if(ds.borrarClienta){ const n=D.citas.filter(c=>c.clientaId===ds.borrarClienta).length;
-    pedirConfirmacion(`Se eliminará la clienta${n?` y sus ${n} cita(s)`:''}.`,()=>{D.clientas=D.clientas.filter(k=>k.id!==ds.borrarClienta); D.citas=D.citas.filter(c=>c.clientaId!==ds.borrarClienta);}); return; }
+    pedirConfirmacion(`Se eliminará la clienta${n?` y sus ${n} cita(s)`:''}.`,()=>{D.clientas=D.clientas.filter(k=>k.id!==ds.borrarClienta); borrarImagenes(D.citas.filter(c=>c.clientaId===ds.borrarClienta)); D.citas=D.citas.filter(c=>c.clientaId!==ds.borrarClienta);}); return; }
   if(ds.borrarServ){ const s=servicio(ds.borrarServ);
     if(D.citas.some(c=>c.servicios.includes(s.id))){ s.activo=false; guardar(); cerrarHoja(); render(); aviso('Servicio ocultado'); }
     else pedirConfirmacion(`Se eliminará "${s.nombre}".`,()=>{D.servicios=D.servicios.filter(x=>x.id!==s.id);}); return; }
@@ -588,7 +650,8 @@ document.addEventListener('click', e=>{
   if(ds.mes){ let [y,m]=mesSel.split('-').map(Number); m+=Number(ds.mes); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesSel=`${y}-${pad(m)}`; render(); return; }
 });
 $('#fab').addEventListener('click',()=>formCita(null, tab==='agenda'?{}:{fecha:fISO(new Date())}));
-$('#velo').addEventListener('click',e=>{ if(e.target.id==='velo') cerrarHoja(); });
+$('#velo').addEventListener('click',e=>{ if(e.target.id==='velo') cerrarHoja(); const m=e.target.closest('[data-ver-img]'); if(m&&m.src) verImagen(m.src); });
+$('#visor').addEventListener('click',()=>$('#visor').classList.remove('abierto'));
 
 cargar(); render();
 if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
