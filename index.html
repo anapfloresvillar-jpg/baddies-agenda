@@ -120,6 +120,18 @@ nav button.activo{color:var(--vino)}
 .visor{position:fixed;inset:0;background:rgba(20,10,14,.92);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
 .visor.abierto{display:flex}
 .visor img{max-width:100%;max-height:100%;border-radius:12px}
+.tarjeta-l{background:var(--vino);color:#fff;border-radius:20px;padding:16px;margin:14px 0 4px}
+.tarjeta-l .tit{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--vino-claro)}
+.tarjeta-l .tit b{color:#fff;font-size:17px}
+.sellos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+.sello{width:42px;height:42px;border-radius:50%;border:2px dashed rgba(247,231,216,.55);display:flex;align-items:center;justify-content:center}
+.sello.lleno{background:var(--crema);border:2px solid var(--crema)}
+.sello svg{width:22px;height:22px}
+.tarjeta-l .pie{font-size:14px;color:var(--vino-claro)}
+.tarjeta-l .premio{background:var(--crema);color:var(--vino-osc);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:14px}
+.tarjeta-l .acciones{display:flex;gap:8px;margin-top:12px}
+.tarjeta-l .acciones button{flex:1;background:rgba(247,231,216,.18);color:#fff;font-weight:600;font-size:14px;padding:10px}
+.tarjeta-l .acciones button.fuerte{background:var(--crema);color:var(--vino-osc)}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;
   padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.ver{opacity:1}
@@ -174,6 +186,7 @@ function datosIniciales(){
     },
     margen:15,           // minutos entre citas
     usarAnticipo:false,
+    lealtad:{activo:true, visitas:5, beneficio:''},
     clientas:[], citas:[]
   };
 }
@@ -208,6 +221,43 @@ function comprimir(file){ return new Promise((ok,mal)=>{ const url=URL.createObj
 // pinta las <img data-img="id"> que haya en pantalla
 async function pintarImagenes(raiz=document){ for(const el of raiz.querySelectorAll('img[data-img]:not([src])')){ const d=await imgGet(el.dataset.img); if(d) el.src=d; } }
 function verImagen(src){ const v=$('#visor'); v.querySelector('img').src=src; v.classList.add('abierto'); }
+
+/* ============ LEALTAD ============ */
+function lealtad(clientaId){
+  const L=D.lealtad||{}; const n=Math.max(1,Number(L.visitas)||5);
+  const k=clienta(clientaId)||{};
+  const visitas=D.citas.filter(c=>c.clientaId===clientaId && c.estado==='completada').length;
+  const ganados=Math.floor(visitas/n), canjeados=(k.canjes||[]).length;
+  return {activo:!!L.activo, n, visitas, enCiclo:visitas%n, faltan:n-(visitas%n), disponibles:Math.max(0,ganados-canjeados), canjeados, beneficio:(L.beneficio||'').trim()||'tu beneficio'};
+}
+const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#A1405F" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
+function tarjetaLealtad(k){
+  const l=lealtad(k.id); if(!l.activo) return '';
+  let sellos=''; for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
+  return `<div class="tarjeta-l">
+    <div class="tit"><b>Tarjeta de lealtad</b><span>${l.visitas} visita${l.visitas===1?'':'s'} en total</span></div>
+    <div class="sellos">${sellos}</div>
+    <div class="pie">${l.enCiclo?`Lleva ${l.enCiclo} de ${l.n}. Le falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${esc(l.beneficio)}.`:`Cada ${l.n} visitas gana ${esc(l.beneficio)}.`}</div>
+    ${l.disponibles?`<div class="premio">★ Tiene ${l.disponibles>1?l.disponibles+' beneficios':'1 beneficio'} por canjear: ${esc(l.beneficio)}</div>`:''}
+    <div class="acciones">
+      ${l.disponibles?`<button type="button" class="fuerte" data-canjear="${k.id}">Canjear beneficio</button>`:''}
+      ${k.tel?`<button type="button" data-wa-tarjeta="${k.id}">Enviar por WhatsApp</button>`:''}
+    </div>
+    ${l.canjeados?`<div class="pie" style="margin-top:8px">Beneficios canjeados: ${l.canjeados}</div>`:''}
+  </div>`;
+}
+function canjear(clientaId, citaId){
+  const k=clienta(clientaId); k.canjes=k.canjes||[];
+  k.canjes.push({fecha:fISO(new Date()), citaId:citaId||null}); guardar();
+}
+function enviarTarjeta(k){
+  const l=lealtad(k.id);
+  const est=Array.from({length:l.n},(_,i)=>i<l.enCiclo?'★':'☆').join('');
+  const txt = l.disponibles
+    ? `¡Hola ${k.nombre.split(' ')[0]}! 💅 Completaste tus ${l.n} visitas en Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
+    : `¡Hola ${k.nombre.split(' ')[0]}! 💅 Tu tarjeta Baddies Studio: ${est} (${l.enCiclo} de ${l.n}). Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}.`;
+  window.open(`https://wa.me/${telLimpio(k.tel)}?text=${encodeURIComponent(txt)}`,'_blank');
+}
 
 /* ============ UTILIDADES ============ */
 const $ = s => document.querySelector(s);
@@ -287,6 +337,7 @@ function vAgenda(){
           ${c.estado!=='agendada'?`<span class="chip ${c.estado==='completada'?'ok':'gris'}">${ESTADOS[c.estado]}</span>`:''}
           ${c.monto!==''&&c.monto!=null?`<span class="chip">${dinero(c.monto)}</span>`:''}
           ${D.usarAnticipo && c.anticipo ? `<span class="chip alerta">Anticipo ${dinero(c.anticipo)}</span>`:''}
+          ${c.estado==='agendada' && lealtad(c.clientaId).activo && lealtad(c.clientaId).disponibles ? `<span class="chip alerta">★ Le toca beneficio</span>`:''}
           ${(c.imagenes||[]).length?`<div>${c.imagenes.slice(0,3).map(id=>`<img class="mini" data-img="${id}" alt="">`).join('')}</div>`:''}
         </div></div>`;
     });
@@ -339,6 +390,11 @@ function formCita(cita, preset={}){
       </div>
       ${D.usarAnticipo?`<label>Anticipo recibido ($)</label><input name="anticipo" type="number" inputmode="decimal" min="0" step="any" value="${c.anticipo??''}">`:''}
       ${cita?`<label>Estado</label><select name="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${c.estado===k?'selected':''}>${v}</option>`).join('')}</select>`:''}
+      ${(()=>{ if(!cita||!cl) return ''; const l=lealtad(cl.id); if(!l.activo) return '';
+        const ya=(cl.canjes||[]).some(x=>x.citaId===c.id);
+        if(ya) return `<div class="aviso" style="background:var(--vino-claro);color:var(--vino-osc)">★ En esta cita se canjeó: ${esc(l.beneficio)}</div>`;
+        if(l.disponibles) return `<div class="aviso" style="background:var(--vino-claro);color:var(--vino-osc)">★ ${esc(cl.nombre.split(' ')[0])} tiene ${esc(l.beneficio)} por canjear.<br><button type="button" class="btn-txt" style="padding:6px 0 0" data-canjear-cita="${c.id}">Canjear en esta cita</button></div>`;
+        return ''; })()}
       <label>Diseño de referencia</label>
       <div class="fotos" id="fotos"></div>
       <input type="file" id="inFoto" accept="image/*" multiple hidden>
@@ -453,7 +509,7 @@ function vClientas(){
   else html+=`<div class="card">`+lista.map(k=>{
     const cs=D.citas.filter(c=>c.clientaId===k.id && c.estado==='completada');
     const ult=cs.map(c=>c.fecha).sort().pop();
-    return `<div class="lista-item" data-clienta="${k.id}"><div><b>${esc(k.nombre)}</b><div class="muted">${cs.length} visita${cs.length===1?'':'s'}${ult?' · última '+deISO(ult).getDate()+' '+MESES[deISO(ult).getMonth()].slice(0,3):''}</div></div><span class="muted">›</span></div>`;
+    return `<div class="lista-item" data-clienta="${k.id}"><div><b>${esc(k.nombre)}</b><div class="muted">${cs.length} visita${cs.length===1?'':'s'}${ult?' · última '+deISO(ult).getDate()+' '+MESES[deISO(ult).getMonth()].slice(0,3):''}</div>${lealtad(k.id).activo&&lealtad(k.id).disponibles?'<span class="chip alerta">★ Beneficio disponible</span>':''}</div><span class="muted">›</span></div>`;
   }).join('')+`</div>`;
   $('#vista').innerHTML=html;
   const b=$('#buscar'); b.addEventListener('input',()=>{busqueda=b.value; const p=b.selectionStart; vClientas(); const n=$('#buscar'); n.focus(); n.setSelectionRange(p,p);});
@@ -472,6 +528,7 @@ function fichaClienta(k){
       <div class="fila"><button class="btn" type="submit">Guardar</button>
         <button type="button" class="btn-2" data-nueva-para="${k.id}">+ Cita</button></div>
     </form>
+    ${tarjetaLealtad(k)}
     <h3>Historial · ${dinero(total)} en total</h3>
     <div class="card">${cs.length?cs.map(c=>`<div class="lista-item"><div><b>${deISO(c.fecha).getDate()} ${MESES[deISO(c.fecha).getMonth()].slice(0,3)} ${deISO(c.fecha).getFullYear()}</b>
       <div class="muted">${esc(c.servicios.map(id=>servicio(id)?.nombre||'—').join(' + '))}</div>
@@ -545,6 +602,15 @@ function vAjustes(){
       <label>Tiempo libre entre citas (minutos)</label>
       <input type="number" min="0" step="5" id="margen" value="${D.margen}">
     </div>
+    <h3>Tarjeta de lealtad</h3>
+    <div class="card">
+      <div class="switch"><span>Usar tarjeta de lealtad</span><input type="checkbox" id="lActivo" ${D.lealtad.activo?'checked':''}></div>
+      <label>Visitas para ganar el beneficio</label>
+      <input type="number" id="lVisitas" inputmode="numeric" min="1" max="20" value="${D.lealtad.visitas}">
+      <label>Beneficio</label>
+      <input id="lBeneficio" placeholder="Ej. 50% de descuento en tu siguiente servicio" value="${esc(D.lealtad.beneficio)}">
+      <p class="muted">Solo cuentan las citas marcadas como Completada. Al llegar a las visitas indicadas, la clienta gana el beneficio y lo canjeas en su siguiente cita.</p>
+    </div>
     <h3>Anticipos</h3>
     <div class="card"><div class="switch"><span>Registrar anticipo en las citas</span><input type="checkbox" id="anticipo" ${D.usarAnticipo?'checked':''}></div>
       <p class="muted">Actívalo cuando empieces a cobrar para apartar.</p></div>
@@ -554,7 +620,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Restaurar</button></div>
       <input type="file" id="archivo" accept=".json,application/json" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.2</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.3</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -563,6 +629,9 @@ function vAjustes(){
     guardar(); aviso('Horario guardado');
   }));
   $('#margen').addEventListener('change',e=>{D.margen=Math.max(0,Number(e.target.value)||0); guardar(); aviso('Guardado');});
+  $('#lActivo').addEventListener('change',e=>{D.lealtad.activo=e.target.checked; guardar(); aviso(e.target.checked?'Tarjeta activada':'Tarjeta desactivada');});
+  $('#lVisitas').addEventListener('change',e=>{D.lealtad.visitas=Math.min(20,Math.max(1,Number(e.target.value)||5)); e.target.value=D.lealtad.visitas; guardar(); aviso('Guardado');});
+  $('#lBeneficio').addEventListener('change',e=>{D.lealtad.beneficio=e.target.value.trim(); guardar(); aviso('Beneficio guardado');});
   $('#anticipo').addEventListener('change',e=>{D.usarAnticipo=e.target.checked; guardar(); aviso(e.target.checked?'Anticipos activados':'Anticipos desactivados');});
   $('#archivo').addEventListener('change',importar);
 }
@@ -637,6 +706,9 @@ document.addEventListener('click', e=>{
   if(ds.completar){ const c=D.citas.find(x=>x.id===ds.completar); c.estado='completada';
     if(c.monto===''){ guardar(); formCita(c); aviso('Marcada como completada. Escribe el cobro 👇'); setTimeout(()=>$('#fCita [name=monto]')?.focus(),300); return; }
     guardar(); cerrarHoja(); render(); aviso('Cita completada'); return; }
+  if(ds.canjear){ const id=ds.canjear; pedirConfirmacion(`Se registrará que ${clienta(id).nombre} usó: ${lealtad(id).beneficio}.`,()=>canjear(id)); return; }
+  if(ds.canjearCita){ const c=D.citas.find(x=>x.id===ds.canjearCita); canjear(c.clientaId,c.id); formCita(c); aviso('Beneficio canjeado ★'); return; }
+  if(ds.waTarjeta){ enviarTarjeta(clienta(ds.waTarjeta)); return; }
   if(ds.wa){ recordatorio(D.citas.find(x=>x.id===ds.wa)); return; }
   if(ds.borrarCita){ pedirConfirmacion('Se eliminará esta cita.',()=>{borrarImagenes(D.citas.filter(c=>c.id===ds.borrarCita)); D.citas=D.citas.filter(c=>c.id!==ds.borrarCita);}); return; }
   if(ds.borrarClienta){ const n=D.citas.filter(c=>c.clientaId===ds.borrarClienta).length;
