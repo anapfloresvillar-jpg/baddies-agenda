@@ -241,7 +241,7 @@ function tarjetaLealtad(k){
     ${l.disponibles?`<div class="premio">★ Tiene ${l.disponibles>1?l.disponibles+' beneficios':'1 beneficio'} por canjear: ${esc(l.beneficio)}</div>`:''}
     <div class="acciones">
       ${l.disponibles?`<button type="button" class="fuerte" data-canjear="${k.id}">Canjear beneficio</button>`:''}
-      ${k.tel?`<button type="button" data-wa-tarjeta="${k.id}">Enviar por WhatsApp</button>`:''}
+      <button type="button" data-wa-tarjeta="${k.id}">Enviar tarjeta</button>
     </div>
     ${l.canjeados?`<div class="pie" style="margin-top:8px">Beneficios canjeados: ${l.canjeados}</div>`:''}
   </div>`;
@@ -250,13 +250,65 @@ function canjear(clientaId, citaId){
   const k=clienta(clientaId); k.canjes=k.canjes||[];
   k.canjes.push({fecha:fISO(new Date()), citaId:citaId||null}); guardar();
 }
-function enviarTarjeta(k){
-  const l=lealtad(k.id);
-  const est=Array.from({length:l.n},(_,i)=>i<l.enCiclo?'★':'☆').join('');
-  const txt = l.disponibles
-    ? `¡Hola ${k.nombre.split(' ')[0]}! 💅 Completaste tus ${l.n} visitas en Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
-    : `¡Hola ${k.nombre.split(' ')[0]}! 💅 Tu tarjeta Baddies Studio: ${est} (${l.enCiclo} de ${l.n}). Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}.`;
-  window.open(`https://wa.me/${telLimpio(k.tel)}?text=${encodeURIComponent(txt)}`,'_blank');
+// ---- tarjeta digital (imagen generada) ----
+let _logo=null;
+function cargarLogo(){ if(_logo) return _logo; _logo=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo.png'; }); return _logo; }
+function estrella(ctx,x,y,R,color){ ctx.beginPath();
+  for(let i=0;i<=64;i++){ const a=i/64*2*Math.PI, c=Math.cos(a), s=Math.sin(a);
+    const px=x+R*Math.sign(c)*Math.abs(c)**3, py=y+R*Math.sign(s)*Math.abs(s)**3; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill(); }
+function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='', ys=y;
+  for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
+  ctx.fillText(lin,x,ys); return ys; }
+async function generarTarjeta(k){
+  const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
+  const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
+  const ty=cy+300+(filas-1)*(d+30)+d/2+110, ch=(ty-cy)+(completa?290:200), H=cy+ch+150;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#A1405F', CREMA='#F7E7D8', CLARO='#F1D3DB', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillStyle=CREMA; x.fillRect(0,0,W,H);
+  const logo=await cargarLogo(); if(logo){ const lw=640, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,70,lw,lh); }
+  // tarjeta
+  x.fillStyle=VINO; x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fill();
+  estrella(x,cx+cw-70,cy+70,26,'rgba(247,231,216,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(247,231,216,.35)');
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 34px ${F}`; x.fillText('TARJETA DE LEALTAD',W/2,cy+95);
+  x.fillStyle='#fff'; x.font=`700 64px ${F}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+180);
+  // sellos
+  for(let i=0;i<n;i++){ const f=Math.floor(i/porFila), col=i%porFila, enFila=Math.min(porFila,n-f*porFila);
+    const anchoFila=enFila*d+(enFila-1)*gap, sx=(W-anchoFila)/2+col*(d+gap)+d/2, sy=cy+300+f*(d+30);
+    x.beginPath(); x.arc(sx,sy,d/2,0,Math.PI*2);
+    if(i<llenas){ x.fillStyle=CREMA; x.fill(); estrella(x,sx,sy,d*.3,VINO); }
+    else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(247,231,216,.6)'; x.stroke(); x.setLineDash([]); } }
+  if(completa){
+    x.fillStyle='#fff'; x.font=`800 66px ${F}`; x.fillText('¡Tarjeta completa!',W/2,ty);
+    x.fillStyle=CREMA; x.beginPath(); x.roundRect(cx+60,ty+40,cw-120,190,28); x.fill();
+    x.fillStyle=VINO; x.font=`600 32px ${F}`; x.fillText('GANASTE',W/2,ty+100);
+    x.font=`700 42px ${F}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
+  } else {
+    x.fillStyle='#fff'; x.font=`800 66px ${F}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
+    x.fillStyle=CLARO; x.font=`500 38px ${F}`;
+    textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada ${n} visitas ganas ${l.beneficio}`, W/2, ty+75, cw-140, 50);
+  }
+  x.fillStyle=VINO; x.font=`600 34px ${F}`; x.fillText(completa?'Lo aplicamos en tu próxima cita ✨':'¡Gracias por tu visita! ✨',W/2,H-62);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
+}
+function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
+  return (l.enCiclo===0&&l.disponibles>0) ? `¡Felicidades ${nom}! 💅 Completaste tu tarjeta Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
+    : `¡Gracias por tu visita, ${nom}! 💅 Ya llevas ${l.enCiclo} de ${l.n} estrellas en tu tarjeta Baddies Studio.`; }
+async function enviarTarjeta(k){
+  const t=await generarTarjeta(k); const file=new File([t.blob],`tarjeta-${k.nombre.split(' ')[0].toLowerCase()}.png`,{type:'image/png'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text:textoTarjeta(k)}); return; } }
+  catch(e){ if(e.name==='AbortError') return; }
+  verImagen(t.url); aviso('Mantén presionada la imagen para guardarla');
+}
+async function ofrecerTarjeta(clientaId){
+  const k=clienta(clientaId); const l=lealtad(clientaId); if(!k||!l.activo) return;
+  const t=await generarTarjeta(k);
+  abrirHoja(`<div class="hoja-top"><h2>${t.completa?'¡Completó su tarjeta!':`${esc(k.nombre.split(' ')[0])} ganó una estrella`}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <img src="${t.url}" alt="Tarjeta" style="width:100%;border-radius:16px;display:block;margin:6px 0 12px">
+    <button class="btn" data-wa-tarjeta="${k.id}">Enviar tarjeta</button>
+    <button class="btn-txt" style="width:100%;margin-top:6px" data-cerrar>Ahora no</button>
+    <p class="muted" style="text-align:center">Elige WhatsApp y luego a ${esc(k.nombre.split(' ')[0])}.</p>`);
 }
 
 /* ============ UTILIDADES ============ */
@@ -367,6 +419,7 @@ function abrirHoja(html){ $('#hoja').innerHTML='<div class="asa"></div>'+html; $
 function cerrarHoja(){ $('#velo').classList.remove('abierto'); }
 
 function formCita(cita, preset={}){
+  if(cita && cita._antes===undefined) cita._antes = cita.estado;
   const c = cita || {id:null, clientaId:preset.clientaId||'', fecha:preset.fecha||diaSel, hora:preset.hora||'', servicios:[], duracion:0, monto:'', anticipo:'', estado:'agendada', notas:''};
   const cl = clienta(c.clientaId);
   const activos = D.servicios.filter(s=>s.activo || c.servicios.includes(s.id));
@@ -485,9 +538,11 @@ function formCita(cita, preset={}){
       for(const x of fotos) if(x.data) await imgPut(x.id, x.data);
       for(const id of quitadas) await imgDel(id);
     }catch(err){ aviso('No se pudieron guardar las imágenes'); datos.imagenes=fotos.filter(x=>x.guardada).map(x=>x.id); }
-    if(cita) Object.assign(cita, datos); else D.citas.push({id:uid(), creada:new Date().toISOString(), ...datos});
+    const nuevaCompletada = datos.estado==='completada' && (!cita || cita._antes!=='completada');
+    if(cita){ delete cita._antes; Object.assign(cita, datos); } else D.citas.push({id:uid(), creada:new Date().toISOString(), ...datos});
     guardar(); cerrarHoja(); diaSel=datos.fecha; tab='agenda'; render();
     aviso(cita?'Cita actualizada':'Cita agendada ✨');
+    if(nuevaCompletada) ofrecerTarjeta(k.id);
   });
 }
 
@@ -620,7 +675,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Restaurar</button></div>
       <input type="file" id="archivo" accept=".json,application/json" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.3</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.4</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -704,8 +759,8 @@ document.addEventListener('click', e=>{
   if('nuevoserv' in ds){ formServicio(null); return; }
   if('cerrar' in ds){ cerrarHoja(); return; }
   if(ds.completar){ const c=D.citas.find(x=>x.id===ds.completar); c.estado='completada';
-    if(c.monto===''){ guardar(); formCita(c); aviso('Marcada como completada. Escribe el cobro 👇'); setTimeout(()=>$('#fCita [name=monto]')?.focus(),300); return; }
-    guardar(); cerrarHoja(); render(); aviso('Cita completada'); return; }
+    if(c.monto===''){ /* el aviso de tarjeta sale al guardar el cobro */ guardar(); formCita(c); aviso('Marcada como completada. Escribe el cobro 👇'); setTimeout(()=>$('#fCita [name=monto]')?.focus(),300); return; }
+    delete c._antes; guardar(); cerrarHoja(); render(); aviso('Cita completada'); ofrecerTarjeta(c.clientaId); return; }
   if(ds.canjear){ const id=ds.canjear; pedirConfirmacion(`Se registrará que ${clienta(id).nombre} usó: ${lealtad(id).beneficio}.`,()=>canjear(id)); return; }
   if(ds.canjearCita){ const c=D.citas.find(x=>x.id===ds.canjearCita); canjear(c.clientaId,c.id); formCita(c); aviso('Beneficio canjeado ★'); return; }
   if(ds.waTarjeta){ enviarTarjeta(clienta(ds.waTarjeta)); return; }
