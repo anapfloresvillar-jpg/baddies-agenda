@@ -672,10 +672,10 @@ function vAjustes(){
     <h3>Respaldo</h3>
     <div class="card">
       <p class="muted" style="margin-top:0">Tus datos viven solo en este teléfono. Haz un respaldo seguido (por ejemplo, guárdalo en iCloud) por si cambias o pierdes el equipo.</p>
-      <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Restaurar</button></div>
-      <input type="file" id="archivo" accept=".json,application/json" hidden>
+      <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
+      <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.4</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.4.1</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
