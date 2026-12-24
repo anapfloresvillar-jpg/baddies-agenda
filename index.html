@@ -483,38 +483,51 @@ function hojaDiaMes(iso){
     <button class="btn" data-ir-dia="${iso}">Ver agenda de este día</button>`);
 }
 
+let _logoIG=null, _anton=null;
+function cargarLogoIG(){ if(_logoIG) return _logoIG; _logoIG=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logoIG; }
+function cargarAnton(){ if(_anton) return _anton; _anton=(async()=>{ try{ const f=new FontFace('Anton',"url(anton.woff2) format('woff2')"); await f.load(); document.fonts.add(f); return true; }catch(e){ return false; } })(); return _anton; }
 async function imagenMes(){
-  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc), hoy=fISO(new Date());
+  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc);
+  await cargarAnton();
   const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-  const VINO='#A1405F', CREMA='#F7E7D8', CLARO='#F1D3DB', GRIS='#B9A6AC', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-  x.fillStyle=CREMA; x.fillRect(0,0,W,H);
-  const logo=await cargarLogo(); if(logo){ const lw=560, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
-  x.textAlign='center'; x.fillStyle=VINO;
-  x.font=`600 40px ${F}`; x.fillText('AGENDA DE',W/2,470);
-  x.font=`800 104px ${F}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,580);
+  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', T='Anton, Impact, "Arial Narrow", sans-serif';
+  x.fillStyle=FONDO; x.fillRect(0,0,W,H);
+  // destellos como en el feed
+  [[110,210,34],[960,330,22],[1032,1290,15],[120,1640,26],[975,1700,40],[180,560,14]].forEach(([a,b,r])=>estrella(x,a,b,r,PLUM));
+  const logo=await cargarLogoIG(); if(logo){ const lw=470, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
+  x.textAlign='center'; x.fillStyle=PLUM;
+  x.font=`44px ${T}`; x.fillText('AGENDA DE',W/2,470);
+  x.font=`150px ${T}`; x.fillText(MESES[m-1].toUpperCase(),W/2,628);
   // cuadrícula
-  const gx=80, gw=W-160, cel=(gw-6*14)/7, gy=700;
-  x.font=`700 32px ${F}`; x.fillStyle=VINO;
-  ['L','M','M','J','V','S','D'].forEach((t,i)=>x.fillText(t,gx+i*(cel+14)+cel/2,gy));
+  const gx=90, gw=W-180, gap=14, cel=(gw-6*gap)/7, gy=740;
+  x.font=`34px ${T}`;
+  ['L','M','M','J','V','S','D'].forEach((t,i)=>x.fillText(t,gx+i*(cel+gap)+cel/2,gy));
   const offset=(deISO(dias[0]).getDay()+6)%7;
   dias.forEach((iso,i)=>{ const p=i+offset, col=p%7, fil=Math.floor(p/7);
-    const cx=gx+col*(cel+14), cy=gy+30+fil*(cel+14); const s=estadoDia(iso); const e=s.pasado?'pas':s.e;
-    x.beginPath(); x.roundRect(cx,cy,cel,cel,26);
-    let fondo, tinta;
-    if(e==='disp'){fondo=VINO; tinta='#fff';} else if(e==='poca'){fondo=CLARO; tinta=VINO;}
-    else if(e==='pas'){fondo='rgba(233,220,211,.45)'; tinta='rgba(168,148,154,.5)';} else {fondo='#E9DCD3'; tinta='#A8949A';}
-    x.fillStyle=fondo; x.fill();
-    x.fillStyle=tinta; x.font=`700 46px ${F}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
-    x.fillText(num,cx+cel/2,cy+cel/2+2);
-    if(e==='llena'||e==='cerr'){ const tw=x.measureText(num).width; x.strokeStyle=tinta; x.lineWidth=4; x.beginPath(); x.moveTo(cx+cel/2-tw/2-6,cy+cel/2+2); x.lineTo(cx+cel/2+tw/2+6,cy+cel/2+2); x.stroke(); }
+    const cx=gx+col*(cel+gap), cy=gy+28+fil*(cel+gap); const s=estadoDia(iso); const e=s.pasado?'pas':s.e;
+    x.beginPath(); x.roundRect(cx,cy,cel,cel,cel/2);
+    let tinta;
+    if(e==='disp'){ x.fillStyle=PLUM; x.fill(); tinta='#fff'; }
+    else if(e==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=4; x.strokeStyle=PLUM; x.stroke(); tinta=PLUM; }
+    else if(e==='pas'){ tinta='rgba(120,63,84,.22)'; }
+    else { tinta='rgba(120,63,84,.42)'; }
+    x.fillStyle=tinta; x.font=`46px ${T}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
+    x.fillText(num,cx+cel/2,cy+cel/2+3);
+    if(e==='llena'||e==='cerr'){ const tw=x.measureText(num).width; x.strokeStyle=tinta; x.lineWidth=4; x.beginPath(); x.moveTo(cx+cel/2-tw/2-8,cy+cel/2+3); x.lineTo(cx+cel/2+tw/2+8,cy+cel/2+3); x.stroke(); }
     x.textBaseline='alphabetic'; });
-  const filas=Math.ceil((dias.length+offset)/7), ly=gy+30+filas*(cel+14)+70;
+  const filas=Math.ceil((dias.length+offset)/7), ly=gy+28+filas*(cel+gap)+80;
   // leyenda
-  const items=[[VINO,'Disponible'],[CLARO,'Pocos espacios'],['#E9DCD3','Sin disponibilidad']];
-  x.font=`500 32px ${F}`; x.textAlign='left';
-  const anchos=items.map(it=>60+x.measureText(it[1]).width), totalW=anchos.reduce((a,b)=>a+b,0)+40*(items.length-1); let lx=(W-totalW)/2;
-  items.forEach((it,i)=>{ x.fillStyle=it[0]; x.beginPath(); x.roundRect(lx,ly-30,40,40,10); x.fill(); x.fillStyle=VINO; x.fillText(it[1],lx+56,ly); lx+=anchos[i]+40; });
-  x.textAlign='center'; x.fillStyle=VINO; x.font=`700 48px ${F}`; x.fillText('Agenda tu cita por DM 💅',W/2,H-200);
+  const items=[['disp','DISPONIBLE'],['poca','POCOS ESPACIOS'],['llena','SIN ESPACIO']];
+  x.font=`30px ${T}`; x.textAlign='left';
+  const anchos=items.map(it=>58+x.measureText(it[1]).width), totalW=anchos.reduce((a,b)=>a+b,0)+44*(items.length-1); let lx=(W-totalW)/2;
+  items.forEach((it,i)=>{ x.beginPath(); x.arc(lx+19,ly-11,19,0,Math.PI*2);
+    if(it[0]==='disp'){ x.fillStyle=PLUM; x.fill(); } else if(it[0]==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=3; x.strokeStyle=PLUM; x.stroke(); }
+    else { x.lineWidth=3; x.strokeStyle='rgba(120,63,84,.42)'; x.beginPath(); x.moveTo(lx+4,ly-11); x.lineTo(lx+34,ly-11); x.stroke(); }
+    x.fillStyle=PLUM; x.fillText(it[1],lx+52,ly); lx+=anchos[i]+44; });
+  // cierre
+  x.textAlign='center'; x.fillStyle=PLUM;
+  x.font=`72px ${T}`; x.fillText('AGENDA TU CITA POR DM',W/2,H-230);
+  x.font=`600 34px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-160);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
 async function compartirMes(){
@@ -804,7 +817,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.5</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.5.1</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
