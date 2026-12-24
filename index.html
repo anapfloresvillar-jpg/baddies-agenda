@@ -17,7 +17,7 @@
 @font-face{font-family:'Quicksand';src:url(quicksand-500.woff2) format('woff2');font-weight:400 500;font-display:swap}
 @font-face{font-family:'Quicksand';src:url(quicksand-600.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:'Quicksand';src:url(quicksand-700.woff2) format('woff2');font-weight:700 800;font-display:swap}
-@font-face{font-family:'Pacifico';src:url(pacifico.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'DM Serif Display';src:url(dmserif.woff2) format('woff2');font-display:swap}
 :root{
   --vino:#783F54; --vino-osc:#5A2C3E; --vino-claro:#E3C6D3;
   --crema:#EDDCE4; --crema-2:#F7EEF2; --blanco:#FFFAFC;
@@ -32,7 +32,7 @@ b,strong{font-weight:700}
 header{position:sticky;top:0;z-index:5;background:var(--crema);padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;text-align:center}
 header img{height:52px;display:block;margin:0 auto}
 main{padding:8px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-h2{font-family:'Pacifico',cursive;font-weight:400;font-size:25px;margin:12px 0 8px;color:var(--vino)}
+h2{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:23px;margin:12px 0 8px;color:var(--vino)}
 h3{font-size:15px;margin:20px 0 8px;color:var(--vino);font-weight:700}
 .card{background:var(--blanco);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 0 var(--linea)}
 button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
@@ -282,7 +282,7 @@ function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='
   for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
   ctx.fillText(lin,x,ys); return ys; }
 async function generarTarjeta(k){
-  await cargarAnton(); const T='Pacifico, cursive', Q='Quicksand, sans-serif';
+  await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
   const ty=cy+300+(filas-1)*(d+30)+d/2+110, ch=(ty-cy)+(completa?290:200), H=cy+ch+150;
@@ -294,7 +294,7 @@ async function generarTarjeta(k){
   x.fillStyle=VINO; x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fill();
   estrella(x,cx+cw-70,cy+70,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(237,220,228,.35)');
   x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 36px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+92);
-  x.fillStyle='#fff'; x.font=`76px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+195);
+  x.fillStyle='#fff'; x.font=`58px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+185);
   // sellos
   for(let i=0;i<n;i++){ const f=Math.floor(i/porFila), col=i%porFila, enFila=Math.min(porFila,n-f*porFila);
     const anchoFila=enFila*d+(enFila-1)*gap, sx=(W-anchoFila)/2+col*(d+gap)+d/2, sy=cy+300+f*(d+30);
@@ -302,16 +302,16 @@ async function generarTarjeta(k){
     if(i<llenas){ x.fillStyle=CREMA; x.fill(); estrella(x,sx,sy,d*.3,VINO); }
     else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(237,220,228,.6)'; x.stroke(); x.setLineDash([]); } }
   if(completa){
-    x.fillStyle='#fff'; x.font=`66px ${T}`; x.fillText('¡Tarjeta completa!',W/2,ty);
+    x.fillStyle='#fff'; x.font=`54px ${T}`; x.fillText('¡Tarjeta completa!',W/2,ty);
     x.fillStyle=CREMA; x.beginPath(); x.roundRect(cx+60,ty+40,cw-120,190,28); x.fill();
     x.fillStyle=VINO; x.font=`600 32px ${Q}`; x.fillText('Ganaste',W/2,ty+100);
     x.font=`700 42px ${Q}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
   } else {
-    x.fillStyle='#fff'; x.font=`700 90px ${Q}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
+    x.fillStyle='#fff'; x.font=`64px ${T}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
     x.fillStyle=CLARO; x.font=`500 38px ${Q}`;
     textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada ${n} visitas ganas ${l.beneficio}`, W/2, ty+75, cw-140, 50);
   }
-  x.fillStyle=VINO; x.font=`46px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-58);
+  x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-58);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
 }
 function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
@@ -491,19 +491,19 @@ function hojaDiaMes(iso){
 
 let _logoIG=null, _anton=null;
 function cargarLogoIG(){ if(_logoIG) return _logoIG; _logoIG=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logoIG; }
-function cargarAnton(){ if(_anton) return _anton; _anton=Promise.all(['400 40px Pacifico','500 40px Quicksand','600 40px Quicksand','700 40px Quicksand'].map(f=>document.fonts.load(f).catch(()=>{}))); return _anton; }
+function cargarAnton(){ if(_anton) return _anton; _anton=Promise.all(['400 40px "DM Serif Display"','500 40px Quicksand','600 40px Quicksand','700 40px Quicksand'].map(f=>document.fonts.load(f).catch(()=>{}))); return _anton; }
 async function imagenMes(){
   const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc);
   await cargarAnton();
   const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='Quicksand, sans-serif', T='Pacifico, cursive';
+  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='Quicksand, sans-serif', T='"DM Serif Display", Georgia, serif';
   x.fillStyle=FONDO; x.fillRect(0,0,W,H);
   // destellos como en el feed
   [[110,210,34],[960,330,22],[1032,1290,15],[70,1560,24],[1010,1830,30],[180,560,14]].forEach(([a,b,r])=>estrella(x,a,b,r,PLUM));
   const logo=await cargarLogoIG(); if(logo){ const lw=470, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
   x.textAlign='center'; x.fillStyle=PLUM;
-  x.font=`600 44px ${F}`; x.fillText('Agenda de',W/2,465);
-  x.font=`140px ${T}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,630);
+  x.font=`500 40px ${F}`; x.fillText('Agenda de',W/2,480);
+  x.font=`100px ${T}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,630);
   // cuadrícula
   const gx=90, gw=W-180, gap=14, cel=(gw-6*gap)/7, gy=740;
   x.font=`700 34px ${F}`;
@@ -532,8 +532,8 @@ async function imagenMes(){
     x.fillStyle=PLUM; x.fillText(it[1],lx+52,ly); lx+=anchos[i]+44; });
   // cierre
   x.textAlign='center'; x.fillStyle=PLUM;
-  x.font=`72px ${T}`; x.fillText('Agenda tu cita por DM',W/2,H-235);
-  x.font=`600 34px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-150);
+  x.font=`54px ${T}`; x.fillText('Agenda tu cita por DM',W/2,H-235);
+  x.font=`500 32px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-165);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
 async function compartirMes(){
@@ -823,7 +823,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.2</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
