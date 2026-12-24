@@ -254,7 +254,7 @@ function lealtad(clientaId){
 const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#783F54" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
 function tarjetaLealtad(k){
   const l=lealtad(k.id); if(!l.activo) return '';
-  let sellos=''; for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
+  let sellos=''; if(l.n===5){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<div style="width:170px;margin:6px auto -16px">${manoSVG(ll,'f'+k.id).replace(/width="480" height="580"/,'width="100%" height="auto"')}</div>`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
   return `<div class="tarjeta-l">
     <div class="tit"><b>Tarjeta de lealtad</b><span>${l.visitas} visita${l.visitas===1?'':'s'} en total</span></div>
     <div class="sellos">${sellos}</div>
@@ -281,7 +281,58 @@ function estrella(ctx,x,y,R,color){ ctx.beginPath();
 function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='', ys=y;
   for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
   ctx.fillText(lin,x,ys); return ys; }
+// mano con 5 uñas: se pintan de meñique a pulgar
+function manoSVG(llenas, uid='m'){
+  const PIEL='#F7EEF2', LINEA='#D9B6C6', PLUM='#783F54';
+  const dedos=[[215,402,132,46,-15],[268,374,178,52,-5],[326,368,198,54,1],[383,378,176,52,8],[446,482,126,58,50]];
+  const forma=(x,y,L,w,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="${-L}" width="${w}" height="${L+70}" rx="${w/2}"/></g>`;
+  const palma=`<path d="M 192 392 C 178 470 192 560 214 660 L 410 660 C 428 600 446 540 458 486 C 470 440 462 392 440 376 C 380 350 250 350 192 392 Z"/>`;
+  const siluetas=dedos.map(d=>forma(...d)).join('')+palma;
+  let unas='';
+  dedos.forEach(([x,y,L,w,a],i)=>{
+    const nw=w*0.78, y0=-L+L*0.30, y1=-L+w*0.18, yt=-L-w*1.05;
+    const d=`M ${-nw/2} ${y0} L ${-nw/2} ${y1} C ${-nw/2} ${yt+(y1-yt)*0.35} ${-nw*0.14} ${yt} 0 ${yt} C ${nw*0.14} ${yt} ${nw/2} ${yt+(y1-yt)*0.35} ${nw/2} ${y1} L ${nw/2} ${y0} Q 0 ${y0+nw*0.42} ${-nw/2} ${y0} Z`;
+    const p=i<llenas;
+    unas+=`<g transform="translate(${x} ${y}) rotate(${a})">`+(p
+      ? `<path d="${d}" fill="url(#esmalte-${uid})" stroke="${PIEL}" stroke-width="3"/><path d="M ${-nw*0.18} ${y0-8} L ${-nw*0.18} ${yt+w*0.45}" stroke="rgba(255,255,255,.6)" stroke-width="${nw*0.12}" stroke-linecap="round"/>`
+      : `<path d="${d}" fill="none" stroke="${LINEA}" stroke-width="3.5" stroke-dasharray="9 7" stroke-linejoin="round"/>`)+`</g>`;
+  });
+  const nudillos='';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 80 480 580" width="480" height="580"><defs><linearGradient id="esmalte-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E28AAB"/><stop offset="1" stop-color="#B8507A"/></linearGradient></defs>
+    <g fill="${LINEA}" stroke="${LINEA}" stroke-width="12" stroke-linejoin="round">${siluetas}</g>
+    <g fill="${PIEL}">${siluetas}</g>${nudillos}${unas}</svg>`;
+}
+
+function svgAImagen(svg){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
+async function generarTarjetaMano(k){
+  await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
+  const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? 5 : l.enCiclo;
+  const W=1080, cx=80, cy=330, cw=W-160, ch=980, H=cy+ch+150;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#783F54', ROSA='#EDDCE4', CLARO='#E3C6D3';
+  x.fillStyle=ROSA; x.fillRect(0,0,W,H);
+  const logo=await cargarLogo(); if(logo){ const lw=600, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,80,lw,lh); }
+  // tarjeta con la mano saliendo desde abajo
+  x.save(); x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fillStyle=VINO; x.fill(); x.clip();
+  estrella(x,cx+cw-80,cy+80,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-130,cy+130,12,'rgba(237,220,228,.35)'); estrella(x,cx+95,cy+620,16,'rgba(237,220,228,.3)');
+  const mano=await svgAImagen(manoSVG(llenas,'c'));
+  if(mano){ const mw=590, mh=mw*580/480; x.drawImage(mano,(W-mw)/2-10,cy+ch-mh+90,mw,mh); }
+  x.restore();
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 34px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+90);
+  x.fillStyle='#fff'; x.font=`58px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+170);
+  if(completa){
+    x.font=`50px ${T}`; x.fillText('¡Tarjeta completa!',W/2,cy+260);
+    x.fillStyle=CLARO; x.font=`600 34px ${Q}`; textoAjustado(x,'Ganaste '+l.beneficio,W/2,cy+320,cw-160,44);
+  } else {
+    x.font=`56px ${T}`; x.fillText(`${llenas} de 5`,W/2,cy+260);
+    x.fillStyle=CLARO; x.font=`500 34px ${Q}`;
+    textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada 5 visitas ganas ${l.beneficio}`, W/2, cy+320, cw-160, 44);
+  }
+  x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-60);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
+}
 async function generarTarjeta(k){
+  if(lealtad(k.id).n===5) return generarTarjetaMano(k);
   await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
@@ -823,7 +874,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.3</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.7</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
