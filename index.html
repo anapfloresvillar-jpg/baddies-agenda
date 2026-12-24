@@ -6,7 +6,7 @@
 <title>Baddies Studio · Agenda</title>
 <meta name="claude:search" content="Agenda interna para un estudio de uñas: registrar citas por día, clientas, servicios con duración y ganancias del mes. App móvil en tonos vino y crema con navegación inferior, tira de días y tarjetas de citas. Similar a una agenda de salón o planner de citas.">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
-<meta name="theme-color" content="#A1405F">
+<meta name="theme-color" content="#783F54">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Baddies Agenda">
@@ -15,9 +15,9 @@
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
-  --vino:#A1405F; --vino-osc:#7E2F49; --vino-claro:#F1D3DB;
-  --crema:#F7E7D8; --crema-2:#FBF3EC; --blanco:#FFFDFB;
-  --texto:#3B2129; --gris:#8A7179; --linea:#E8D3C6;
+  --vino:#783F54; --vino-osc:#5A2C3E; --vino-claro:#E3C6D3;
+  --crema:#EDDCE4; --crema-2:#F7EEF2; --blanco:#FFFAFC;
+  --texto:#3A1E2A; --gris:#8C6F7E; --linea:#E2CBD5;
   --ok:#3E8E6A; --alerta:#C8792B; --error:#B3364A;
   --r:16px;
 }
@@ -56,15 +56,15 @@ nav button svg{width:24px;height:24px}
 .cal .c small{font-size:10px;font-weight:500;margin-top:2px;opacity:.85}
 .cal .c.disp{background:var(--vino);color:#fff}
 .cal .c.poca{background:var(--vino-claro);color:var(--vino-osc)}
-.cal .c.llena{background:#E9DCD3;color:#A8949A;text-decoration:line-through}
-.cal .c.cerr{background:transparent;color:#B9A6AC;border:1px dashed var(--linea)}
+.cal .c.llena{background:#E2CDD6;color:#A88E9B;text-decoration:line-through}
+.cal .c.cerr{background:transparent;color:#B49AA7;border:1px dashed var(--linea)}
 .cal .c.pas{opacity:.35}
 .cal .c.hoy{outline:2px solid var(--texto);outline-offset:1px}
 .leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--gris);margin:12px 0}
 .leyenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
 nav button.activo{color:var(--vino)}
 .fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
-  background:var(--vino);color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(126,47,73,.35);z-index:9;padding:0}
+  background:var(--vino);color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(90,44,62,.35);z-index:9;padding:0}
 
 /* agenda */
 .semana{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
@@ -89,7 +89,7 @@ nav button.activo{color:var(--vino)}
 .cita .nombre{font-weight:700}
 .chip{display:inline-block;font-size:12px;padding:3px 8px;border-radius:20px;background:var(--vino-claro);color:var(--vino-osc);margin:4px 4px 0 0}
 .chip.ok{background:#DDEFE6;color:var(--ok)}
-.chip.gris{background:#EEE4E0;color:var(--gris)}
+.chip.gris{background:#EDE2E7;color:var(--gris)}
 .chip.alerta{background:#F8E6D2;color:var(--alerta)}
 .libre{border:1.5px dashed var(--linea);background:transparent;box-shadow:none;color:var(--gris);text-align:center;font-size:14px;padding:10px}
 
@@ -101,7 +101,7 @@ nav button.activo{color:var(--vino)}
 .aviso.error{background:#F6DADF;color:var(--error)}
 
 /* modal */
-.velo{position:fixed;inset:0;background:rgba(59,33,41,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.velo{position:fixed;inset:0;background:rgba(58,30,42,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
 .velo.abierto{display:flex}
 .hoja{background:var(--crema);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
   padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -126,7 +126,7 @@ nav button.activo{color:var(--vino)}
 .fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .foto{position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--linea)}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
-.foto .quitar{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;padding:0;background:rgba(59,33,41,.75);color:#fff;font-size:15px;line-height:24px}
+.foto .quitar{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;padding:0;background:rgba(58,30,42,.75);color:#fff;font-size:15px;line-height:24px}
 .agregar-foto{width:76px;height:76px;border-radius:12px;border:1.5px dashed var(--vino);background:transparent;color:var(--vino);font-size:12px;font-weight:600;padding:4px;line-height:1.2}
 .mini{width:40px;height:40px;border-radius:8px;object-fit:cover;margin:6px 4px 0 0;background:var(--linea)}
 .visor{position:fixed;inset:0;background:rgba(20,10,14,.92);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
@@ -136,13 +136,13 @@ nav button.activo{color:var(--vino)}
 .tarjeta-l .tit{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--vino-claro)}
 .tarjeta-l .tit b{color:#fff;font-size:17px}
 .sellos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
-.sello{width:42px;height:42px;border-radius:50%;border:2px dashed rgba(247,231,216,.55);display:flex;align-items:center;justify-content:center}
+.sello{width:42px;height:42px;border-radius:50%;border:2px dashed rgba(237,220,228,.55);display:flex;align-items:center;justify-content:center}
 .sello.lleno{background:var(--crema);border:2px solid var(--crema)}
 .sello svg{width:22px;height:22px}
 .tarjeta-l .pie{font-size:14px;color:var(--vino-claro)}
 .tarjeta-l .premio{background:var(--crema);color:var(--vino-osc);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:14px}
 .tarjeta-l .acciones{display:flex;gap:8px;margin-top:12px}
-.tarjeta-l .acciones button{flex:1;background:rgba(247,231,216,.18);color:#fff;font-weight:600;font-size:14px;padding:10px}
+.tarjeta-l .acciones button{flex:1;background:rgba(237,220,228,.18);color:#fff;font-weight:600;font-size:14px;padding:10px}
 .tarjeta-l .acciones button.fuerte{background:var(--crema);color:var(--vino-osc)}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;
   padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -155,7 +155,7 @@ nav button.activo{color:var(--vino)}
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt="Baddies Studio"></header>
+<header><img src="logo-ig.png" alt="Baddies Studio"></header>
 <main id="vista"></main>
 <button class="fab" id="fab" aria-label="Nueva cita">+</button>
 
@@ -246,7 +246,7 @@ function lealtad(clientaId){
   const ganados=Math.floor(visitas/n), canjeados=(k.canjes||[]).length;
   return {activo:!!L.activo, n, visitas, enCiclo:visitas%n, faltan:n-(visitas%n), disponibles:Math.max(0,ganados-canjeados), canjeados, beneficio:(L.beneficio||'').trim()||'tu beneficio'};
 }
-const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#A1405F" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
+const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#783F54" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
 function tarjetaLealtad(k){
   const l=lealtad(k.id); if(!l.activo) return '';
   let sellos=''; for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
@@ -268,7 +268,7 @@ function canjear(clientaId, citaId){
 }
 // ---- tarjeta digital (imagen generada) ----
 let _logo=null;
-function cargarLogo(){ if(_logo) return _logo; _logo=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo.png'; }); return _logo; }
+function cargarLogo(){ if(_logo) return _logo; _logo=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logo; }
 function estrella(ctx,x,y,R,color){ ctx.beginPath();
   for(let i=0;i<=64;i++){ const a=i/64*2*Math.PI, c=Math.cos(a), s=Math.sin(a);
     const px=x+R*Math.sign(c)*Math.abs(c)**3, py=y+R*Math.sign(s)*Math.abs(s)**3; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
@@ -277,35 +277,36 @@ function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='
   for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
   ctx.fillText(lin,x,ys); return ys; }
 async function generarTarjeta(k){
+  await cargarAnton(); const T='Anton, Impact, "Arial Narrow", sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
   const ty=cy+300+(filas-1)*(d+30)+d/2+110, ch=(ty-cy)+(completa?290:200), H=cy+ch+150;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-  const VINO='#A1405F', CREMA='#F7E7D8', CLARO='#F1D3DB', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  const VINO='#783F54', CREMA='#EDDCE4', CLARO='#E3C6D3', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
   x.fillStyle=CREMA; x.fillRect(0,0,W,H);
   const logo=await cargarLogo(); if(logo){ const lw=640, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,70,lw,lh); }
   // tarjeta
   x.fillStyle=VINO; x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fill();
-  estrella(x,cx+cw-70,cy+70,26,'rgba(247,231,216,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(247,231,216,.35)');
-  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 34px ${F}`; x.fillText('TARJETA DE LEALTAD',W/2,cy+95);
-  x.fillStyle='#fff'; x.font=`700 64px ${F}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+180);
+  estrella(x,cx+cw-70,cy+70,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(237,220,228,.35)');
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`38px ${T}`; x.fillText('TARJETA DE LEALTAD',W/2,cy+95);
+  x.fillStyle='#fff'; x.font=`84px ${T}`; x.fillText(k.nombre.split(' ')[0].toUpperCase(),W/2,cy+188);
   // sellos
   for(let i=0;i<n;i++){ const f=Math.floor(i/porFila), col=i%porFila, enFila=Math.min(porFila,n-f*porFila);
     const anchoFila=enFila*d+(enFila-1)*gap, sx=(W-anchoFila)/2+col*(d+gap)+d/2, sy=cy+300+f*(d+30);
     x.beginPath(); x.arc(sx,sy,d/2,0,Math.PI*2);
     if(i<llenas){ x.fillStyle=CREMA; x.fill(); estrella(x,sx,sy,d*.3,VINO); }
-    else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(247,231,216,.6)'; x.stroke(); x.setLineDash([]); } }
+    else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(237,220,228,.6)'; x.stroke(); x.setLineDash([]); } }
   if(completa){
-    x.fillStyle='#fff'; x.font=`800 66px ${F}`; x.fillText('¡Tarjeta completa!',W/2,ty);
+    x.fillStyle='#fff'; x.font=`84px ${T}`; x.fillText('¡TARJETA COMPLETA!',W/2,ty);
     x.fillStyle=CREMA; x.beginPath(); x.roundRect(cx+60,ty+40,cw-120,190,28); x.fill();
-    x.fillStyle=VINO; x.font=`600 32px ${F}`; x.fillText('GANASTE',W/2,ty+100);
+    x.fillStyle=VINO; x.font=`36px ${T}`; x.fillText('GANASTE',W/2,ty+100);
     x.font=`700 42px ${F}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
   } else {
-    x.fillStyle='#fff'; x.font=`800 66px ${F}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
+    x.fillStyle='#fff'; x.font=`96px ${T}`; x.fillText(`${llenas} DE ${n}`,W/2,ty);
     x.fillStyle=CLARO; x.font=`500 38px ${F}`;
     textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada ${n} visitas ganas ${l.beneficio}`, W/2, ty+75, cw-140, 50);
   }
-  x.fillStyle=VINO; x.font=`600 34px ${F}`; x.fillText(completa?'Lo aplicamos en tu próxima cita ✨':'¡Gracias por tu visita! ✨',W/2,H-62);
+  x.fillStyle=VINO; x.font=`44px ${T}`; x.fillText(completa?'LO APLICAMOS EN TU PRÓXIMA CITA':'¡GRACIAS POR TU VISITA!',W/2,H-62);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
 }
 function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
@@ -460,8 +461,8 @@ function vMes(){
     <div class="leyenda">
       <span><i style="background:var(--vino)"></i>Disponible</span>
       <span><i style="background:var(--vino-claro)"></i>Pocos espacios</span>
-      <span><i style="background:#E9DCD3"></i>Sin espacio</span>
-      <span><i style="border:1px dashed #B9A6AC"></i>Cerrado / bloqueado</span>
+      <span><i style="background:#E2CDD6"></i>Sin espacio</span>
+      <span><i style="border:1px dashed #B49AA7"></i>Cerrado / bloqueado</span>
     </div>
     <p class="muted" style="margin-top:0">El número chico son las horas libres. Toca un día para bloquearlo o ver su agenda.</p>
     <div class="kpis">
@@ -817,7 +818,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.5.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
