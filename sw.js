@@ -1,5 +1,5 @@
-const CACHE = 'baddies-v9';
-const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'logo.png', 'icon-192.png', 'icon-512.png', 'logo-ig.png', 'anton.woff2'];
+const CACHE = 'baddies-v10';
+const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'logo.png', 'icon-192.png', 'icon-512.png', 'logo-ig.png', 'pacifico.woff2', 'quicksand-500.woff2', 'quicksand-600.woff2', 'quicksand-700.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });

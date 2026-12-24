@@ -14,6 +14,10 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
+@font-face{font-family:'Quicksand';src:url(quicksand-500.woff2) format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(quicksand-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(quicksand-700.woff2) format('woff2');font-weight:700 800;font-display:swap}
+@font-face{font-family:'Pacifico';src:url(pacifico.woff2) format('woff2');font-display:swap}
 :root{
   --vino:#783F54; --vino-osc:#5A2C3E; --vino-claro:#E3C6D3;
   --crema:#EDDCE4; --crema-2:#F7EEF2; --blanco:#FFFAFC;
@@ -23,12 +27,13 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--crema);color:var(--texto);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:16px}
+  font-family:'Quicksand',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:500}
+b,strong{font-weight:700}
 header{position:sticky;top:0;z-index:5;background:var(--crema);padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;text-align:center}
 header img{height:52px;display:block;margin:0 auto}
 main{padding:8px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-h2{font-size:22px;margin:14px 0 10px;color:var(--vino-osc)}
-h3{font-size:15px;margin:18px 0 8px;color:var(--gris);text-transform:uppercase;letter-spacing:.06em}
+h2{font-family:'Pacifico',cursive;font-weight:400;font-size:25px;margin:12px 0 8px;color:var(--vino)}
+h3{font-size:15px;margin:20px 0 8px;color:var(--vino);font-weight:700}
 .card{background:var(--blanco);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 0 var(--linea)}
 button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
 .btn{background:var(--vino);color:#fff;font-weight:600;width:100%}
@@ -277,7 +282,7 @@ function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='
   for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
   ctx.fillText(lin,x,ys); return ys; }
 async function generarTarjeta(k){
-  await cargarAnton(); const T='Anton, Impact, "Arial Narrow", sans-serif';
+  await cargarAnton(); const T='Pacifico, cursive', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
   const ty=cy+300+(filas-1)*(d+30)+d/2+110, ch=(ty-cy)+(completa?290:200), H=cy+ch+150;
@@ -288,8 +293,8 @@ async function generarTarjeta(k){
   // tarjeta
   x.fillStyle=VINO; x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fill();
   estrella(x,cx+cw-70,cy+70,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(237,220,228,.35)');
-  x.textAlign='center'; x.fillStyle=CLARO; x.font=`38px ${T}`; x.fillText('TARJETA DE LEALTAD',W/2,cy+95);
-  x.fillStyle='#fff'; x.font=`84px ${T}`; x.fillText(k.nombre.split(' ')[0].toUpperCase(),W/2,cy+188);
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 36px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+92);
+  x.fillStyle='#fff'; x.font=`76px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+195);
   // sellos
   for(let i=0;i<n;i++){ const f=Math.floor(i/porFila), col=i%porFila, enFila=Math.min(porFila,n-f*porFila);
     const anchoFila=enFila*d+(enFila-1)*gap, sx=(W-anchoFila)/2+col*(d+gap)+d/2, sy=cy+300+f*(d+30);
@@ -297,16 +302,16 @@ async function generarTarjeta(k){
     if(i<llenas){ x.fillStyle=CREMA; x.fill(); estrella(x,sx,sy,d*.3,VINO); }
     else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(237,220,228,.6)'; x.stroke(); x.setLineDash([]); } }
   if(completa){
-    x.fillStyle='#fff'; x.font=`84px ${T}`; x.fillText('¡TARJETA COMPLETA!',W/2,ty);
+    x.fillStyle='#fff'; x.font=`66px ${T}`; x.fillText('¡Tarjeta completa!',W/2,ty);
     x.fillStyle=CREMA; x.beginPath(); x.roundRect(cx+60,ty+40,cw-120,190,28); x.fill();
-    x.fillStyle=VINO; x.font=`36px ${T}`; x.fillText('GANASTE',W/2,ty+100);
-    x.font=`700 42px ${F}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
+    x.fillStyle=VINO; x.font=`600 32px ${Q}`; x.fillText('Ganaste',W/2,ty+100);
+    x.font=`700 42px ${Q}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
   } else {
-    x.fillStyle='#fff'; x.font=`96px ${T}`; x.fillText(`${llenas} DE ${n}`,W/2,ty);
-    x.fillStyle=CLARO; x.font=`500 38px ${F}`;
+    x.fillStyle='#fff'; x.font=`700 90px ${Q}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
+    x.fillStyle=CLARO; x.font=`500 38px ${Q}`;
     textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada ${n} visitas ganas ${l.beneficio}`, W/2, ty+75, cw-140, 50);
   }
-  x.fillStyle=VINO; x.font=`44px ${T}`; x.fillText(completa?'LO APLICAMOS EN TU PRÓXIMA CITA':'¡GRACIAS POR TU VISITA!',W/2,H-62);
+  x.fillStyle=VINO; x.font=`46px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-58);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
 }
 function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
@@ -486,22 +491,22 @@ function hojaDiaMes(iso){
 
 let _logoIG=null, _anton=null;
 function cargarLogoIG(){ if(_logoIG) return _logoIG; _logoIG=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logoIG; }
-function cargarAnton(){ if(_anton) return _anton; _anton=(async()=>{ try{ const f=new FontFace('Anton',"url(anton.woff2) format('woff2')"); await f.load(); document.fonts.add(f); return true; }catch(e){ return false; } })(); return _anton; }
+function cargarAnton(){ if(_anton) return _anton; _anton=Promise.all(['400 40px Pacifico','500 40px Quicksand','600 40px Quicksand','700 40px Quicksand'].map(f=>document.fonts.load(f).catch(()=>{}))); return _anton; }
 async function imagenMes(){
   const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc);
   await cargarAnton();
   const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', T='Anton, Impact, "Arial Narrow", sans-serif';
+  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='Quicksand, sans-serif', T='Pacifico, cursive';
   x.fillStyle=FONDO; x.fillRect(0,0,W,H);
   // destellos como en el feed
-  [[110,210,34],[960,330,22],[1032,1290,15],[120,1640,26],[975,1700,40],[180,560,14]].forEach(([a,b,r])=>estrella(x,a,b,r,PLUM));
+  [[110,210,34],[960,330,22],[1032,1290,15],[70,1560,24],[1010,1830,30],[180,560,14]].forEach(([a,b,r])=>estrella(x,a,b,r,PLUM));
   const logo=await cargarLogoIG(); if(logo){ const lw=470, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
   x.textAlign='center'; x.fillStyle=PLUM;
-  x.font=`44px ${T}`; x.fillText('AGENDA DE',W/2,470);
-  x.font=`150px ${T}`; x.fillText(MESES[m-1].toUpperCase(),W/2,628);
+  x.font=`600 44px ${F}`; x.fillText('Agenda de',W/2,465);
+  x.font=`140px ${T}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,630);
   // cuadrícula
   const gx=90, gw=W-180, gap=14, cel=(gw-6*gap)/7, gy=740;
-  x.font=`34px ${T}`;
+  x.font=`700 34px ${F}`;
   ['L','M','M','J','V','S','D'].forEach((t,i)=>x.fillText(t,gx+i*(cel+gap)+cel/2,gy));
   const offset=(deISO(dias[0]).getDay()+6)%7;
   dias.forEach((iso,i)=>{ const p=i+offset, col=p%7, fil=Math.floor(p/7);
@@ -512,14 +517,14 @@ async function imagenMes(){
     else if(e==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=4; x.strokeStyle=PLUM; x.stroke(); tinta=PLUM; }
     else if(e==='pas'){ tinta='rgba(120,63,84,.22)'; }
     else { tinta='rgba(120,63,84,.42)'; }
-    x.fillStyle=tinta; x.font=`46px ${T}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
+    x.fillStyle=tinta; x.font=`700 44px ${F}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
     x.fillText(num,cx+cel/2,cy+cel/2+3);
     if(e==='llena'||e==='cerr'){ const tw=x.measureText(num).width; x.strokeStyle=tinta; x.lineWidth=4; x.beginPath(); x.moveTo(cx+cel/2-tw/2-8,cy+cel/2+3); x.lineTo(cx+cel/2+tw/2+8,cy+cel/2+3); x.stroke(); }
     x.textBaseline='alphabetic'; });
   const filas=Math.ceil((dias.length+offset)/7), ly=gy+28+filas*(cel+gap)+80;
   // leyenda
-  const items=[['disp','DISPONIBLE'],['poca','POCOS ESPACIOS'],['llena','SIN ESPACIO']];
-  x.font=`30px ${T}`; x.textAlign='left';
+  const items=[['disp','Disponible'],['poca','Pocos espacios'],['llena','Sin espacio']];
+  x.font=`700 30px ${F}`; x.textAlign='left';
   const anchos=items.map(it=>58+x.measureText(it[1]).width), totalW=anchos.reduce((a,b)=>a+b,0)+44*(items.length-1); let lx=(W-totalW)/2;
   items.forEach((it,i)=>{ x.beginPath(); x.arc(lx+19,ly-11,19,0,Math.PI*2);
     if(it[0]==='disp'){ x.fillStyle=PLUM; x.fill(); } else if(it[0]==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=3; x.strokeStyle=PLUM; x.stroke(); }
@@ -527,8 +532,8 @@ async function imagenMes(){
     x.fillStyle=PLUM; x.fillText(it[1],lx+52,ly); lx+=anchos[i]+44; });
   // cierre
   x.textAlign='center'; x.fillStyle=PLUM;
-  x.font=`72px ${T}`; x.fillText('AGENDA TU CITA POR DM',W/2,H-230);
-  x.font=`600 34px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-160);
+  x.font=`72px ${T}`; x.fillText('Agenda tu cita por DM',W/2,H-235);
+  x.font=`600 34px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-150);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
 async function compartirMes(){
@@ -818,7 +823,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.1</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
