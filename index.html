@@ -50,6 +50,18 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--blanco);border-top:1
   display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
 nav button{flex:1;background:none;color:var(--gris);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button svg{width:24px;height:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .dn{font-size:11px;color:var(--gris);text-align:center;font-weight:600;padding-bottom:2px}
+.cal .c{aspect-ratio:1/1.12;border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--blanco);color:var(--texto);border:0}
+.cal .c small{font-size:10px;font-weight:500;margin-top:2px;opacity:.85}
+.cal .c.disp{background:var(--vino);color:#fff}
+.cal .c.poca{background:var(--vino-claro);color:var(--vino-osc)}
+.cal .c.llena{background:#E9DCD3;color:#A8949A;text-decoration:line-through}
+.cal .c.cerr{background:transparent;color:#B9A6AC;border:1px dashed var(--linea)}
+.cal .c.pas{opacity:.35}
+.cal .c.hoy{outline:2px solid var(--texto);outline-offset:1px}
+.leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--gris);margin:12px 0}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
 nav button.activo{color:var(--vino)}
 .fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
   background:var(--vino);color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(126,47,73,.35);z-index:9;padding:0}
@@ -150,6 +162,8 @@ nav button.activo{color:var(--vino)}
 <nav>
   <button data-tab="agenda" class="activo">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
+  <button data-tab="mes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/></svg>Mes</button>
   <button data-tab="clientas">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Clientas</button>
   <button data-tab="ganancias">
@@ -187,6 +201,8 @@ function datosIniciales(){
     margen:15,           // minutos entre citas
     usarAnticipo:false,
     lealtad:{activo:true, visitas:5, beneficio:''},
+    bloqueos:{},          // días marcados como no disponibles
+    pocaHoras:3,          // menos de estas horas libres = pocos espacios
     clientas:[], citas:[]
   };
 }
@@ -343,7 +359,7 @@ let busqueda='';
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('activo', b.dataset.tab===tab));
   $('#fab').style.display = (tab==='agenda'||tab==='clientas') ? '' : 'none';
-  ({agenda:vAgenda, clientas:vClientas, ganancias:vGanancias, ajustes:vAjustes})[tab]();
+  ({agenda:vAgenda, mes:vMes, clientas:vClientas, ganancias:vGanancias, ajustes:vAjustes})[tab]();
 }
 
 /* ============ AGENDA ============ */
@@ -371,6 +387,7 @@ function vAgenda(){
     </div>
     <div class="semana" id="semana">${tira}</div>
     ${diaSel!==hoy?'<button class="btn-txt" data-hoy style="padding:0 0 8px">Ir a hoy</button>':''}
+    ${D.bloqueos[diaSel]?'<div class="aviso" style="margin-bottom:10px">Marcaste este día como no disponible.</div>':''}
     <p class="muted" style="margin:4px 0 12px">${h.abierto ? `Horario: ${hora12(h.ini)} – ${hora12(h.fin)}` : 'Día cerrado (puedes agendar como excepción)'}</p>`;
 
   const activas = lista.filter(c=>c.estado!=='cancelada');
@@ -403,6 +420,115 @@ function vAgenda(){
   $('#vista').innerHTML = html;
   const s=$('#semana .sel'); if(s) s.scrollIntoView({inline:'center',block:'nearest'});
   pintarImagenes($('#vista'));
+}
+
+/* ============ OCUPACIÓN DEL MES ============ */
+let mesOc = (()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;})();
+// estado de un día: disp | poca | llena | cerr ; libre = minutos libres aprovechables (huecos de 45 min o más)
+function estadoDia(iso){
+  const d=deISO(iso), h=D.horario[d.getDay()], hoy=fISO(new Date());
+  const pasado = iso<hoy;
+  if(D.bloqueos[iso]) return {e:'cerr', libre:0, pasado, motivo:'Bloqueado'};
+  if(!h.abierto) return {e:'cerr', libre:0, pasado, motivo:'Cerrado'};
+  let cursor=aMin(h.ini); const fin=aMin(h.fin), total=fin-cursor;
+  if(iso===hoy){ const n=new Date(); cursor=Math.max(cursor, Math.ceil((n.getHours()*60+n.getMinutes())/15)*15); }
+  let libre=0;
+  D.citas.filter(c=>c.fecha===iso && c.estado!=='cancelada').sort((a,b)=>a.hora.localeCompare(b.hora)).forEach(c=>{
+    const a=aMin(c.hora), b=a+c.duracion+D.margen; if(a-cursor>=45) libre+=a-cursor; cursor=Math.max(cursor,b); });
+  if(fin-cursor>=45) libre+=fin-cursor;
+  const e = libre<45 ? 'llena' : (libre < (Number(D.pocaHoras)||3)*60 || libre/total < 0.4) ? 'poca' : 'disp';
+  return {e, libre, pasado, motivo:''};
+}
+const ETQ={disp:'Disponible', poca:'Pocos espacios', llena:'Sin espacio', cerr:'No disponible'};
+function diasDelMes(ym){ const [y,m]=ym.split('-').map(Number); const n=new Date(y,m,0).getDate(); return Array.from({length:n},(_,i)=>`${ym}-${pad(i+1)}`); }
+
+function vMes(){
+  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc), hoy=fISO(new Date());
+  const offset=(deISO(dias[0]).getDay()+6)%7; // lunes primero
+  const cuenta={disp:0,poca:0,llena:0,cerr:0};
+  let celdas=['L','M','M','J','V','S','D'].map(x=>`<div class="dn">${x}</div>`).join('') + '<div></div>'.repeat(offset);
+  dias.forEach(iso=>{ const s=estadoDia(iso); if(!s.pasado) cuenta[s.e]++;
+    const hrs=s.libre? (s.libre>=60? Math.floor(s.libre/60)+(s.libre%60>=30?'½':'')+' h' : s.libre+'m') : '';
+    celdas+=`<button class="c ${s.e} ${s.pasado?'pas':''} ${iso===hoy?'hoy':''}" data-dia-mes="${iso}">${deISO(iso).getDate()}<small>${s.e==='cerr'||s.pasado?'':hrs}</small></button>`; });
+  $('#vista').innerHTML=`
+    <div class="nav-fecha">
+      <button class="btn-txt" data-mes-oc="-1">‹</button>
+      <h2 style="text-transform:capitalize">${MESES[m-1]} ${y}</h2>
+      <button class="btn-txt" data-mes-oc="1">›</button>
+    </div>
+    <div class="cal">${celdas}</div>
+    <div class="leyenda">
+      <span><i style="background:var(--vino)"></i>Disponible</span>
+      <span><i style="background:var(--vino-claro)"></i>Pocos espacios</span>
+      <span><i style="background:#E9DCD3"></i>Sin espacio</span>
+      <span><i style="border:1px dashed #B9A6AC"></i>Cerrado / bloqueado</span>
+    </div>
+    <p class="muted" style="margin-top:0">El número chico son las horas libres. Toca un día para bloquearlo o ver su agenda.</p>
+    <div class="kpis">
+      <div class="kpi"><small>Días disponibles</small><b>${cuenta.disp}</b></div>
+      <div class="kpi"><small>Pocos espacios</small><b>${cuenta.poca}</b></div>
+      <div class="kpi"><small>Días llenos</small><b>${cuenta.llena}</b></div>
+      <div class="kpi"><small>Cerrados</small><b>${cuenta.cerr}</b></div>
+    </div>
+    ${y===new Date().getFullYear()&&m===new Date().getMonth()+1?'<p class="muted">Los totales cuentan desde hoy.</p>':'<div style="height:12px"></div>'}
+    <button class="btn" data-compartir-mes>Crear imagen para Instagram</button>`;
+}
+
+function hojaDiaMes(iso){
+  const s=estadoDia(iso), d=deISO(iso), n=D.citas.filter(c=>c.fecha===iso&&c.estado!=='cancelada').length;
+  abrirHoja(`<div class="hoja-top"><h2>${fechaLarga(d)}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <p><b>${ETQ[s.e]}</b>${s.motivo?` · ${s.motivo}`:''}<br><span class="muted">${n} cita${n===1?'':'s'}${s.libre?` · ${durTxt(s.libre)} libres`:''}</span></p>
+    <button class="btn-2" style="width:100%" data-bloquear="${iso}">${D.bloqueos[iso]?'Quitar bloqueo (volver a disponible)':'Marcar como no disponible'}</button>
+    <div style="height:10px"></div>
+    <button class="btn" data-ir-dia="${iso}">Ver agenda de este día</button>`);
+}
+
+async function imagenMes(){
+  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc), hoy=fISO(new Date());
+  const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#A1405F', CREMA='#F7E7D8', CLARO='#F1D3DB', GRIS='#B9A6AC', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillStyle=CREMA; x.fillRect(0,0,W,H);
+  const logo=await cargarLogo(); if(logo){ const lw=560, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
+  x.textAlign='center'; x.fillStyle=VINO;
+  x.font=`600 40px ${F}`; x.fillText('AGENDA DE',W/2,470);
+  x.font=`800 104px ${F}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,580);
+  // cuadrícula
+  const gx=80, gw=W-160, cel=(gw-6*14)/7, gy=700;
+  x.font=`700 32px ${F}`; x.fillStyle=VINO;
+  ['L','M','M','J','V','S','D'].forEach((t,i)=>x.fillText(t,gx+i*(cel+14)+cel/2,gy));
+  const offset=(deISO(dias[0]).getDay()+6)%7;
+  dias.forEach((iso,i)=>{ const p=i+offset, col=p%7, fil=Math.floor(p/7);
+    const cx=gx+col*(cel+14), cy=gy+30+fil*(cel+14); const s=estadoDia(iso); const e=s.pasado?'pas':s.e;
+    x.beginPath(); x.roundRect(cx,cy,cel,cel,26);
+    let fondo, tinta;
+    if(e==='disp'){fondo=VINO; tinta='#fff';} else if(e==='poca'){fondo=CLARO; tinta=VINO;}
+    else if(e==='pas'){fondo='rgba(233,220,211,.45)'; tinta='rgba(168,148,154,.5)';} else {fondo='#E9DCD3'; tinta='#A8949A';}
+    x.fillStyle=fondo; x.fill();
+    x.fillStyle=tinta; x.font=`700 46px ${F}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
+    x.fillText(num,cx+cel/2,cy+cel/2+2);
+    if(e==='llena'||e==='cerr'){ const tw=x.measureText(num).width; x.strokeStyle=tinta; x.lineWidth=4; x.beginPath(); x.moveTo(cx+cel/2-tw/2-6,cy+cel/2+2); x.lineTo(cx+cel/2+tw/2+6,cy+cel/2+2); x.stroke(); }
+    x.textBaseline='alphabetic'; });
+  const filas=Math.ceil((dias.length+offset)/7), ly=gy+30+filas*(cel+14)+70;
+  // leyenda
+  const items=[[VINO,'Disponible'],[CLARO,'Pocos espacios'],['#E9DCD3','Sin disponibilidad']];
+  x.font=`500 32px ${F}`; x.textAlign='left';
+  const anchos=items.map(it=>60+x.measureText(it[1]).width), totalW=anchos.reduce((a,b)=>a+b,0)+40*(items.length-1); let lx=(W-totalW)/2;
+  items.forEach((it,i)=>{ x.fillStyle=it[0]; x.beginPath(); x.roundRect(lx,ly-30,40,40,10); x.fill(); x.fillStyle=VINO; x.fillText(it[1],lx+56,ly); lx+=anchos[i]+40; });
+  x.textAlign='center'; x.fillStyle=VINO; x.font=`700 48px ${F}`; x.fillText('Agenda tu cita por DM 💅',W/2,H-200);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
+}
+async function compartirMes(){
+  const t=await imagenMes(); const [y,m]=mesOc.split('-');
+  abrirHoja(`<div class="hoja-top"><h2>Tu imagen</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <img src="${t.url}" alt="Disponibilidad del mes" style="width:100%;border-radius:16px;display:block;margin:6px 0 12px">
+    <button class="btn" id="btnCompartirMes">Compartir o guardar</button>
+    <p class="muted" style="text-align:center">Elige Instagram para subirla a tu historia, o "Guardar imagen" para tenerla en Fotos.</p>`);
+  $('#btnCompartirMes').addEventListener('click', async ()=>{
+    const file=new File([t.blob],`disponibilidad-${MESES[Number(m)-1]}-${y}.png`,{type:'image/png'});
+    try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }
+    catch(e){ if(e.name==='AbortError') return; }
+    verImagen(t.url); aviso('Mantén presionada la imagen para guardarla');
+  });
 }
 
 function huecos(fecha, citas, h){
@@ -657,6 +783,9 @@ function vAjustes(){
       <label>Tiempo libre entre citas (minutos)</label>
       <input type="number" min="0" step="5" id="margen" value="${D.margen}">
     </div>
+    <h3>Ocupación del mes</h3>
+    <div class="card"><label style="margin-top:0">Un día tiene "pocos espacios" si le quedan menos de (horas libres)</label>
+      <input type="number" id="pocaHoras" inputmode="numeric" min="1" max="12" value="${D.pocaHoras}"></div>
     <h3>Tarjeta de lealtad</h3>
     <div class="card">
       <div class="switch"><span>Usar tarjeta de lealtad</span><input type="checkbox" id="lActivo" ${D.lealtad.activo?'checked':''}></div>
@@ -675,7 +804,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.4.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.5</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -684,6 +813,7 @@ function vAjustes(){
     guardar(); aviso('Horario guardado');
   }));
   $('#margen').addEventListener('change',e=>{D.margen=Math.max(0,Number(e.target.value)||0); guardar(); aviso('Guardado');});
+  $('#pocaHoras').addEventListener('change',e=>{D.pocaHoras=Math.min(12,Math.max(1,Number(e.target.value)||3)); e.target.value=D.pocaHoras; guardar(); aviso('Guardado');});
   $('#lActivo').addEventListener('change',e=>{D.lealtad.activo=e.target.checked; guardar(); aviso(e.target.checked?'Tarjeta activada':'Tarjeta desactivada');});
   $('#lVisitas').addEventListener('change',e=>{D.lealtad.visitas=Math.min(20,Math.max(1,Number(e.target.value)||5)); e.target.value=D.lealtad.visitas; guardar(); aviso('Guardado');});
   $('#lBeneficio').addEventListener('change',e=>{D.lealtad.beneficio=e.target.value.trim(); guardar(); aviso('Beneficio guardado');});
@@ -774,6 +904,11 @@ document.addEventListener('click', e=>{
   if('confirmar' in ds){ if(_conf){ _conf(); cargarFaltantes(); guardar(); } cerrarHoja(); render(); aviso('Listo'); return; }
   if('exportar' in ds){ exportar(); return; }
   if('importar' in ds){ $('#archivo').click(); return; }
+  if(ds.mesOc){ let [y,m]=mesOc.split('-').map(Number); m+=Number(ds.mesOc); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesOc=`${y}-${pad(m)}`; render(); return; }
+  if(ds.diaMes){ hojaDiaMes(ds.diaMes); return; }
+  if(ds.bloquear){ if(D.bloqueos[ds.bloquear]) delete D.bloqueos[ds.bloquear]; else D.bloqueos[ds.bloquear]=true; guardar(); cerrarHoja(); render(); aviso('Listo'); return; }
+  if(ds.irDia){ diaSel=ds.irDia; tab='agenda'; cerrarHoja(); render(); window.scrollTo(0,0); return; }
+  if('compartirMes' in ds){ compartirMes(); return; }
   if(ds.mes){ let [y,m]=mesSel.split('-').map(Number); m+=Number(ds.mes); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesSel=`${y}-${pad(m)}`; render(); return; }
 });
 $('#fab').addEventListener('click',()=>formCita(null, tab==='agenda'?{}:{fecha:fISO(new Date())}));
