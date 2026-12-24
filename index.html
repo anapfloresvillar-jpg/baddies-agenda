@@ -32,7 +32,7 @@ b,strong{font-weight:700}
 header{position:sticky;top:0;z-index:5;background:var(--crema);padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;text-align:center}
 header img{height:52px;display:block;margin:0 auto}
 main{padding:8px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-h2{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:23px;margin:12px 0 8px;color:var(--vino)}
+h2{font-family:'Quicksand',sans-serif;font-weight:700;font-size:22px;margin:12px 0 8px;color:var(--vino)}
 h3{font-size:15px;margin:20px 0 8px;color:var(--vino);font-weight:700}
 .card{background:var(--blanco);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 0 var(--linea)}
 button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
@@ -823,7 +823,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.2</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.6.3</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
