@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRUEBA · Baddies Agenda</title>
+<meta name="claude:search" content="Agenda interna para un estudio de uñas: registrar citas por día, clientas, servicios con duración y ganancias del mes. App móvil en tonos vino y crema con navegación inferior, tira de días y tarjetas de citas. Similar a una agenda de salón o planner de citas.">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+<meta name="theme-color" content="#783F54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Baddies Agenda">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Quicksand';src:url(quicksand-500.woff2) format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(quicksand-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(quicksand-700.woff2) format('woff2');font-weight:700 800;font-display:swap}
+@font-face{font-family:'DM Serif Display';src:url(dmserif.woff2) format('woff2');font-display:swap}
+:root{
+  --vino:#783F54; --vino-osc:#5A2C3E; --vino-claro:#E3C6D3;
+  --crema:#EDDCE4; --crema-2:#F7EEF2; --blanco:#FFFAFC;
+  --texto:#3A1E2A; --gris:#8C6F7E; --linea:#E2CBD5;
+  --ok:#3E8E6A; --alerta:#C8792B; --error:#B3364A;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--crema);color:var(--texto);
+  font-family:'Quicksand',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:500}
+b,strong{font-weight:700}
+header{position:sticky;top:0;z-index:5;background:var(--crema);padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;text-align:center}
+header img{height:52px;display:block;margin:0 auto}
+main{padding:8px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+h2{font-family:'Quicksand',sans-serif;font-weight:700;font-size:22px;margin:12px 0 8px;color:var(--vino)}
+h3{font-size:15px;margin:20px 0 8px;color:var(--vino);font-weight:700}
+.card{background:var(--blanco);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 0 var(--linea)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
+.btn{background:var(--vino);color:#fff;font-weight:600;width:100%}
+.btn:active{background:var(--vino-osc)}
+.btn-2{background:var(--vino-claro);color:var(--vino-osc);font-weight:600}
+.btn-txt{background:none;color:var(--vino);padding:8px;font-weight:600}
+.btn-peligro{background:none;color:var(--error);font-weight:600}
+label{display:block;font-size:13px;color:var(--gris);margin:12px 0 4px;font-weight:600}
+input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--linea);border-radius:12px;background:var(--crema-2);color:var(--texto)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--vino);border-color:transparent}
+textarea{min-height:70px;resize:vertical}
+.fila{display:flex;gap:10px;align-items:center}
+.fila>*{flex:1}
+.muted{color:var(--gris);font-size:14px}
+.vacio{text-align:center;color:var(--gris);padding:30px 10px}
+
+/* navegación inferior */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--blanco);border-top:1px solid var(--linea);
+  display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{flex:1;background:none;color:var(--gris);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .dn{font-size:11px;color:var(--gris);text-align:center;font-weight:600;padding-bottom:2px}
+.cal .c{aspect-ratio:1/1.12;border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--blanco);color:var(--texto);border:0}
+.cal .c small{font-size:10px;font-weight:500;margin-top:2px;opacity:.85}
+.cal .c.disp{background:var(--vino);color:#fff}
+.cal .c.poca{background:var(--vino-claro);color:var(--vino-osc)}
+.cal .c.llena{background:#E2CDD6;color:#A88E9B;text-decoration:line-through}
+.cal .c.cerr{background:transparent;color:#B49AA7;border:1px dashed var(--linea)}
+.cal .c.pas{opacity:.35}
+.cal .c.hoy{outline:2px solid var(--texto);outline-offset:1px}
+.leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--gris);margin:12px 0}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+nav button.activo{color:var(--vino)}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:var(--vino);color:#fff;font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(90,44,62,.35);z-index:9;padding:0}
+
+/* agenda */
+.semana{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.semana::-webkit-scrollbar{display:none}
+.dia{flex:0 0 auto;width:48px;padding:8px 0;border-radius:14px;background:var(--blanco);text-align:center;color:var(--texto)}
+.dia small{display:block;font-size:11px;color:var(--gris);text-transform:uppercase}
+.dia b{font-size:18px}
+.dia.sel{background:var(--vino);color:#fff}
+.dia.sel small{color:var(--vino-claro)}
+.dia.cerrado{opacity:.45}
+.dia .punto{display:block;width:5px;height:5px;border-radius:50%;margin:3px auto 0;background:transparent}
+.dia .punto.si{background:var(--vino)}
+.dia.sel .punto.si{background:#fff}
+.nav-fecha{display:flex;align-items:center;justify-content:space-between}
+.nav-fecha h2{margin:8px 0}
+.cita{display:flex;gap:12px;align-items:stretch}
+.cita .hora{min-width:56px;font-weight:700;color:var(--vino-osc)}
+.cita .hora small{display:block;font-weight:400;color:var(--gris);font-size:12px}
+.cita .info{flex:1;border-left:3px solid var(--vino);padding-left:12px}
+.cita.completada .info{border-color:var(--ok)}
+.cita.cancelada .info,.cita.noasistio .info{border-color:var(--gris);opacity:.6}
+.cita .nombre{font-weight:700}
+.chip{display:inline-block;font-size:12px;padding:3px 8px;border-radius:20px;background:var(--vino-claro);color:var(--vino-osc);margin:4px 4px 0 0}
+.chip.ok{background:#DDEFE6;color:var(--ok)}
+.chip.gris{background:#EDE2E7;color:var(--gris)}
+.chip.alerta{background:#F8E6D2;color:var(--alerta)}
+.libre{border:1.5px dashed var(--linea);background:transparent;box-shadow:none;color:var(--gris);text-align:center;font-size:14px;padding:10px}
+
+/* servicios selector */
+.servs{display:flex;flex-wrap:wrap;gap:8px}
+.serv{background:var(--crema-2);border:1px solid var(--linea);color:var(--texto);padding:9px 12px;border-radius:20px;font-size:14px}
+.serv.sel{background:var(--vino);border-color:var(--vino);color:#fff}
+.aviso{background:#F8E6D2;color:#8A4F14;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.aviso.error{background:#F6DADF;color:var(--error)}
+
+/* modal */
+.velo{position:fixed;inset:0;background:rgba(58,30,42,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.velo.abierto{display:flex}
+.hoja{background:var(--crema);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.hoja .asa{width:40px;height:5px;border-radius:3px;background:var(--linea);margin:0 auto 8px}
+.hoja-top{display:flex;justify-content:space-between;align-items:center}
+.hoja-top h2{margin:6px 0}
+
+/* ganancias */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--blanco);border-radius:var(--r);padding:14px}
+.kpi small{color:var(--gris);font-size:13px}
+.kpi b{display:block;font-size:24px;color:var(--vino-osc);margin-top:4px}
+.kpi.grande{grid-column:1/-1;background:var(--vino);color:#fff}
+.kpi.grande small{color:var(--vino-claro)}
+.kpi.grande b{color:#fff;font-size:32px}
+.barra-fila{margin:10px 0}
+.barra-fila .fila{font-size:14px}
+.barra{height:8px;border-radius:4px;background:var(--crema);margin-top:5px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--vino);border-radius:4px}
+.lista-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--linea)}
+.lista-item:last-child{border-bottom:0}
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.foto{position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--linea)}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .quitar{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;padding:0;background:rgba(58,30,42,.75);color:#fff;font-size:15px;line-height:24px}
+.agregar-foto{width:76px;height:76px;border-radius:12px;border:1.5px dashed var(--vino);background:transparent;color:var(--vino);font-size:12px;font-weight:600;padding:4px;line-height:1.2}
+.mini{width:40px;height:40px;border-radius:8px;object-fit:cover;margin:6px 4px 0 0;background:var(--linea)}
+.visor{position:fixed;inset:0;background:rgba(20,10,14,.92);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.visor.abierto{display:flex}
+.visor img{max-width:100%;max-height:100%;border-radius:12px}
+.tarjeta-l{background:var(--vino);color:#fff;border-radius:20px;padding:16px;margin:14px 0 4px}
+.tarjeta-l .tit{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--vino-claro)}
+.tarjeta-l .tit b{color:#fff;font-size:17px}
+.sellos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+.sello{width:42px;height:42px;border-radius:50%;border:2px dashed rgba(237,220,228,.55);display:flex;align-items:center;justify-content:center}
+.sello.lleno{background:var(--crema);border:2px solid var(--crema)}
+.sello svg{width:22px;height:22px}
+.tarjeta-l .pie{font-size:14px;color:var(--vino-claro)}
+.tarjeta-l .premio{background:var(--crema);color:var(--vino-osc);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:14px}
+.tarjeta-l .acciones{display:flex;gap:8px;margin-top:12px}
+.tarjeta-l .acciones button{flex:1;background:rgba(237,220,228,.18);color:#fff;font-weight:600;font-size:14px;padding:10px}
+.tarjeta-l .acciones button.fuerte{background:var(--crema);color:var(--vino-osc)}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;
+  padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.ver{opacity:1}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.switch input{width:auto;transform:scale(1.3)}
+.horario-dia{display:grid;grid-template-columns:24px 38px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin:6px 0}
+.horario-dia input[type=time]{padding:8px 6px;min-width:0;font-size:15px}
+.horario-dia input[type=checkbox]{width:auto;transform:scale(1.2)}
+</style>
+</head>
+<body>
+<div style="position:sticky;top:0;z-index:20;background:#3A1E2A;color:#fff;text-align:center;font:700 13px Quicksand,sans-serif;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px">MODO PRUEBA · datos de ejemplo · <a href="#" id="reiniciarPrueba" style="color:#E3C6D3">reiniciar</a></div>
+<header><img src="logo-ig.png" alt="Baddies Studio"></header>
+<main id="vista"></main>
+<button class="fab" id="fab" aria-label="Nueva cita">+</button>
+
+<nav>
+  <button data-tab="agenda" class="activo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
+  <button data-tab="mes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/></svg>Mes</button>
+  <button data-tab="clientas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Clientas</button>
+  <button data-tab="ganancias">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ganancias</button>
+  <button data-tab="ajustes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<div class="velo" id="velo"><div class="hoja" id="hoja"></div></div>
+<div class="toast" id="toast"></div>
+<div class="visor" id="visor"><img alt="Diseño"></div>
+
+<script>
+/* ============ DATOS ============ */
+const CLAVE = 'baddies-prueba-v1';
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DIAS_C = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const ESTADOS = {agendada:'Agendada', completada:'Completada', cancelada:'Cancelada', noasistio:'No asistió'};
+
+function datosIniciales(){
+  const s = (nombre) => ({id:uid(), nombre, duracion:'', precio:'', activo:true});
+  return {
+    servicios:[
+      s('Uñas acrílicas'), s('Gel semipermanente'), s('Polygel'),
+      s('Soft gel'), s('Manicure'), s('Retiro'), s('Retoque')
+    ],
+    // 0=domingo … 6=sábado
+    horario:{
+      0:{abierto:false, ini:'10:00', fin:'15:00'},
+      1:{abierto:true, ini:'10:00', fin:'19:00'}, 2:{abierto:true, ini:'10:00', fin:'19:00'},
+      3:{abierto:true, ini:'10:00', fin:'19:00'}, 4:{abierto:true, ini:'10:00', fin:'19:00'},
+      5:{abierto:true, ini:'10:00', fin:'19:00'}, 6:{abierto:true, ini:'10:00', fin:'19:00'}
+    },
+    margen:15,           // minutos entre citas
+    usarAnticipo:false,
+    lealtad:{activo:true, visitas:5, beneficio:''},
+    bloqueos:{},          // días marcados como no disponibles
+    pocaHoras:3,          // menos de estas horas libres = pocos espacios
+    clientas:[], citas:[]
+  };
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+let D;
+function cargar(){
+  try{ const t = localStorage.getItem(CLAVE); D = t ? JSON.parse(t) : datosIniciales(); }
+  catch(e){ D = datosIniciales(); }
+  cargarFaltantes();
+}
+function cargarFaltantes(){ const base = datosIniciales(); for(const k in base) if(D[k]===undefined) D[k]=base[k]; }
+function guardar(){
+  try{ localStorage.setItem(CLAVE, JSON.stringify(D)); }
+  catch(e){ aviso('No se pudo guardar en este dispositivo'); }
+}
+
+/* ============ IMÁGENES (IndexedDB) ============ */
+let _db=null;
+function idb(){ if(_db) return _db; _db=new Promise((ok,mal)=>{ try{ const q=indexedDB.open('baddies-prueba-imagenes',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('img'); q.onsuccess=()=>ok(q.result); q.onerror=()=>mal(q.error);}catch(e){mal(e)} }); return _db; }
+async function imgOp(modo, fn){ const db=await idb(); return new Promise((ok,mal)=>{ const tx=db.transaction('img',modo); const st=tx.objectStore('img'); const q=fn(st); tx.oncomplete=()=>ok(q&&q.result); tx.onerror=()=>mal(tx.error); }); }
+const imgGet = id => imgOp('readonly', st=>st.get(id)).catch(()=>null);
+const imgPut = (id,data) => imgOp('readwrite', st=>st.put(data,id));
+const imgDel = id => imgOp('readwrite', st=>st.delete(id)).catch(()=>{});
+async function borrarImagenes(citas){ for(const c of citas) for(const id of (c.imagenes||[])) await imgDel(id); }
+// reduce la foto a máx. 1280 px para que no llene el teléfono
+function comprimir(file){ return new Promise((ok,mal)=>{ const url=URL.createObjectURL(file); const im=new Image();
+  im.onload=()=>{ const M=1280, k=Math.min(1,M/Math.max(im.width,im.height)); const cv=document.createElement('canvas');
+    cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url); ok(cv.toDataURL('image/jpeg',0.8)); };
+  im.onerror=()=>{URL.revokeObjectURL(url); mal(new Error('imagen'));}; im.src=url; }); }
+// pinta las <img data-img="id"> que haya en pantalla
+async function pintarImagenes(raiz=document){ for(const el of raiz.querySelectorAll('img[data-img]:not([src])')){ const d=await imgGet(el.dataset.img); if(d) el.src=d; } }
+function verImagen(src){ const v=$('#visor'); v.querySelector('img').src=src; v.classList.add('abierto'); }
+
+/* ============ LEALTAD ============ */
+function lealtad(clientaId){
+  const L=D.lealtad||{}; const n=Math.max(1,Number(L.visitas)||5);
+  const k=clienta(clientaId)||{};
+  const visitas=D.citas.filter(c=>c.clientaId===clientaId && c.estado==='completada').length;
+  const ganados=Math.floor(visitas/n), canjeados=(k.canjes||[]).length;
+  return {activo:!!L.activo, n, visitas, enCiclo:visitas%n, faltan:n-(visitas%n), disponibles:Math.max(0,ganados-canjeados), canjeados, beneficio:(L.beneficio||'').trim()||'tu beneficio'};
+}
+const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#783F54" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
+function tarjetaLealtad(k){
+  const l=lealtad(k.id); if(!l.activo) return '';
+  let sellos=''; if(l.n===5){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<img src="mano-${ll}.webp" alt="${ll} de 5 uñas pintadas" style="width:150px;display:block;margin:4px auto 0">`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
+  return `<div class="tarjeta-l">
+    <div class="tit"><b>Tarjeta de lealtad</b><span>${l.visitas} visita${l.visitas===1?'':'s'} en total</span></div>
+    <div class="sellos">${sellos}</div>
+    <div class="pie">${l.enCiclo?`Lleva ${l.enCiclo} de ${l.n}. Le falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${esc(l.beneficio)}.`:`Cada ${l.n} visitas gana ${esc(l.beneficio)}.`}</div>
+    ${l.disponibles?`<div class="premio">★ Tiene ${l.disponibles>1?l.disponibles+' beneficios':'1 beneficio'} por canjear: ${esc(l.beneficio)}</div>`:''}
+    <div class="acciones">
+      ${l.disponibles?`<button type="button" class="fuerte" data-canjear="${k.id}">Canjear beneficio</button>`:''}
+      <button type="button" data-wa-tarjeta="${k.id}">Enviar tarjeta</button>
+    </div>
+    ${l.canjeados?`<div class="pie" style="margin-top:8px">Beneficios canjeados: ${l.canjeados}</div>`:''}
+  </div>`;
+}
+function canjear(clientaId, citaId){
+  const k=clienta(clientaId); k.canjes=k.canjes||[];
+  k.canjes.push({fecha:fISO(new Date()), citaId:citaId||null}); guardar();
+}
+// ---- tarjeta digital (imagen generada) ----
+let _logo=null;
+function cargarLogo(){ if(_logo) return _logo; _logo=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logo; }
+function estrella(ctx,x,y,R,color){ ctx.beginPath();
+  for(let i=0;i<=64;i++){ const a=i/64*2*Math.PI, c=Math.cos(a), s=Math.sin(a);
+    const px=x+R*Math.sign(c)*Math.abs(c)**3, py=y+R*Math.sign(s)*Math.abs(s)**3; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill(); }
+function textoAjustado(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='', ys=y;
+  for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
+  ctx.fillText(lin,x,ys); return ys; }
+// mano con 5 uñas: se pintan de meñique a pulgar
+function manoSVG(llenas, uid='m'){
+  const PIEL='#F7EEF2', LINEA='#D9B6C6', PLUM='#783F54';
+  const dedos=[[215,402,132,46,-15],[268,374,178,52,-5],[326,368,198,54,1],[383,378,176,52,8],[446,482,126,58,50]];
+  const forma=(x,y,L,w,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="${-L}" width="${w}" height="${L+70}" rx="${w/2}"/></g>`;
+  const palma=`<path d="M 192 392 C 178 470 192 560 214 660 L 410 660 C 428 600 446 540 458 486 C 470 440 462 392 440 376 C 380 350 250 350 192 392 Z"/>`;
+  const siluetas=dedos.map(d=>forma(...d)).join('')+palma;
+  let unas='';
+  dedos.forEach(([x,y,L,w,a],i)=>{
+    const nw=w*0.78, y0=-L+L*0.30, y1=-L+w*0.18, yt=-L-w*1.05;
+    const d=`M ${-nw/2} ${y0} L ${-nw/2} ${y1} C ${-nw/2} ${yt+(y1-yt)*0.35} ${-nw*0.14} ${yt} 0 ${yt} C ${nw*0.14} ${yt} ${nw/2} ${yt+(y1-yt)*0.35} ${nw/2} ${y1} L ${nw/2} ${y0} Q 0 ${y0+nw*0.42} ${-nw/2} ${y0} Z`;
+    const p=i<llenas;
+    unas+=`<g transform="translate(${x} ${y}) rotate(${a})">`+(p
+      ? `<path d="${d}" fill="url(#esmalte-${uid})" stroke="${PIEL}" stroke-width="3"/><path d="M ${-nw*0.18} ${y0-8} L ${-nw*0.18} ${yt+w*0.45}" stroke="rgba(255,255,255,.6)" stroke-width="${nw*0.12}" stroke-linecap="round"/>`
+      : `<path d="${d}" fill="none" stroke="${LINEA}" stroke-width="3.5" stroke-dasharray="9 7" stroke-linejoin="round"/>`)+`</g>`;
+  });
+  const nudillos='';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 80 480 580" width="480" height="580"><defs><linearGradient id="esmalte-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E28AAB"/><stop offset="1" stop-color="#B8507A"/></linearGradient></defs>
+    <g fill="${LINEA}" stroke="${LINEA}" stroke-width="12" stroke-linejoin="round">${siluetas}</g>
+    <g fill="${PIEL}">${siluetas}</g>${nudillos}${unas}</svg>`;
+}
+
+function svgAImagen(svg){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
+async function generarTarjetaMano(k){
+  await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
+  const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? 5 : l.enCiclo;
+  const W=1080, cx=80, cy=330, cw=W-160, ch=1000, H=cy+ch+150;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#783F54', ROSA='#EDDCE4', CLARO='#E3C6D3';
+  x.fillStyle=ROSA; x.fillRect(0,0,W,H);
+  const logo=await cargarLogo(); if(logo){ const lw=600, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,80,lw,lh); }
+  // tarjeta con la mano saliendo desde abajo
+  x.save(); x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fillStyle=VINO; x.fill(); x.clip();
+  estrella(x,cx+cw-80,cy+80,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-130,cy+130,12,'rgba(237,220,228,.35)'); estrella(x,cx+95,cy+620,16,'rgba(237,220,228,.3)');
+  const mano=await new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=`mano-${llenas}.webp`; });
+  if(mano){ const mh=700, mw=mh*mano.width/mano.height; x.drawImage(mano,(W-mw)/2+20,cy+ch-mh+100,mw,mh); }
+  x.restore();
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 34px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+90);
+  x.fillStyle='#fff'; x.font=`58px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+170);
+  if(completa){
+    x.font=`50px ${T}`; x.fillText('¡Tarjeta completa!',W/2,cy+260);
+    x.fillStyle=CLARO; x.font=`600 34px ${Q}`; textoAjustado(x,'Ganaste '+l.beneficio,W/2,cy+320,cw-160,44);
+  } else {
+    x.font=`56px ${T}`; x.fillText(`${llenas} de 5`,W/2,cy+260);
+    x.fillStyle=CLARO; x.font=`500 34px ${Q}`;
+    textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada 5 visitas ganas ${l.beneficio}`, W/2, cy+320, cw-160, 44);
+  }
+  x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-60);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
+}
+async function generarTarjeta(k){
+  if(lealtad(k.id).n===5) return generarTarjetaMano(k);
+  await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
+  const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
+  const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
+  const ty=cy+300+(filas-1)*(d+30)+d/2+110, ch=(ty-cy)+(completa?290:200), H=cy+ch+150;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#783F54', CREMA='#EDDCE4', CLARO='#E3C6D3', F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillStyle=CREMA; x.fillRect(0,0,W,H);
+  const logo=await cargarLogo(); if(logo){ const lw=640, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,70,lw,lh); }
+  // tarjeta
+  x.fillStyle=VINO; x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fill();
+  estrella(x,cx+cw-70,cy+70,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-120,cy+120,12,'rgba(237,220,228,.35)');
+  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 36px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+92);
+  x.fillStyle='#fff'; x.font=`58px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+185);
+  // sellos
+  for(let i=0;i<n;i++){ const f=Math.floor(i/porFila), col=i%porFila, enFila=Math.min(porFila,n-f*porFila);
+    const anchoFila=enFila*d+(enFila-1)*gap, sx=(W-anchoFila)/2+col*(d+gap)+d/2, sy=cy+300+f*(d+30);
+    x.beginPath(); x.arc(sx,sy,d/2,0,Math.PI*2);
+    if(i<llenas){ x.fillStyle=CREMA; x.fill(); estrella(x,sx,sy,d*.3,VINO); }
+    else { x.setLineDash([10,9]); x.lineWidth=4; x.strokeStyle='rgba(237,220,228,.6)'; x.stroke(); x.setLineDash([]); } }
+  if(completa){
+    x.fillStyle='#fff'; x.font=`54px ${T}`; x.fillText('¡Tarjeta completa!',W/2,ty);
+    x.fillStyle=CREMA; x.beginPath(); x.roundRect(cx+60,ty+40,cw-120,190,28); x.fill();
+    x.fillStyle=VINO; x.font=`600 32px ${Q}`; x.fillText('Ganaste',W/2,ty+100);
+    x.font=`700 42px ${Q}`; textoAjustado(x,l.beneficio.charAt(0).toUpperCase()+l.beneficio.slice(1),W/2,ty+160,cw-180,50);
+  } else {
+    x.fillStyle='#fff'; x.font=`64px ${T}`; x.fillText(`${llenas} de ${n}`,W/2,ty);
+    x.fillStyle=CLARO; x.font=`500 38px ${Q}`;
+    textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada ${n} visitas ganas ${l.beneficio}`, W/2, ty+75, cw-140, 50);
+  }
+  x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-58);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
+}
+function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
+  return (l.enCiclo===0&&l.disponibles>0) ? `¡Felicidades ${nom}! 💅 Completaste tu tarjeta Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
+    : `¡Gracias por tu visita, ${nom}! 💅 Ya llevas ${l.enCiclo} de ${l.n} estrellas en tu tarjeta Baddies Studio.`; }
+async function enviarTarjeta(k){
+  const t=await generarTarjeta(k); const file=new File([t.blob],`tarjeta-${k.nombre.split(' ')[0].toLowerCase()}.png`,{type:'image/png'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text:textoTarjeta(k)}); return; } }
+  catch(e){ if(e.name==='AbortError') return; }
+  verImagen(t.url); aviso('Mantén presionada la imagen para guardarla');
+}
+async function ofrecerTarjeta(clientaId){
+  const k=clienta(clientaId); const l=lealtad(clientaId); if(!k||!l.activo) return;
+  const t=await generarTarjeta(k);
+  abrirHoja(`<div class="hoja-top"><h2>${t.completa?'¡Completó su tarjeta!':`${esc(k.nombre.split(' ')[0])} ganó una estrella`}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <img src="${t.url}" alt="Tarjeta" style="width:100%;border-radius:16px;display:block;margin:6px 0 12px">
+    <button class="btn" data-wa-tarjeta="${k.id}">Enviar tarjeta</button>
+    <button class="btn-txt" style="width:100%;margin-top:6px" data-cerrar>Ahora no</button>
+    <p class="muted" style="text-align:center">Elige WhatsApp y luego a ${esc(k.nombre.split(' ')[0])}.</p>`);
+}
+
+/* ============ UTILIDADES ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fISO = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const deISO = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const aMin = h => { const [a,b]=h.split(':').map(Number); return a*60+b; };
+const aHora = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const hora12 = h => { let [a,b]=h.split(':').map(Number); const s=a>=12?'pm':'am'; a=a%12||12; return `${a}:${pad(b)} ${s}`; };
+const dinero = n => '$' + (Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+const durTxt = m => { m=Number(m); if(!m) return 'Duración sin definir'; return m>=60 ? `${Math.floor(m/60)}${m%60?':'+pad(m%60):''} h` : `${m} min`; };
+const DURACIONES = Array.from({length:19},(_,i)=>30+i*15); // 30 min a 5 h, cada 15 min
+function selDur(name, valor, requerido, vacio){
+  const v=Number(valor)||'';
+  const ops=[...DURACIONES]; if(v && !ops.includes(v)) { ops.push(v); ops.sort((a,b)=>a-b); }
+  return `<select name="${name}" ${requerido?'required':''}><option value="">${vacio}</option>${ops.map(m=>`<option value="${m}" ${m===v?'selected':''}>${durTxt(m)}</option>`).join('')}</select>`;
+}
+const servicio = id => D.servicios.find(s=>s.id===id);
+const clienta = id => D.clientas.find(c=>c.id===id);
+function aviso(t){ const el=$('#toast'); el.textContent=t; el.classList.add('ver'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('ver'),2200); }
+function fechaLarga(d){ return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; }
+function telLimpio(t){ let n=String(t||'').replace(/\D/g,''); if(n.length===10) n='52'+n; return n; }
+
+/* ============ ESTADO DE VISTA ============ */
+let tab='agenda';
+let diaSel = fISO(new Date());
+let mesSel = (()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;})();
+let busqueda='';
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('activo', b.dataset.tab===tab));
+  $('#fab').style.display = (tab==='agenda'||tab==='clientas') ? '' : 'none';
+  ({agenda:vAgenda, mes:vMes, clientas:vClientas, ganancias:vGanancias, ajustes:vAjustes})[tab]();
+}
+
+/* ============ AGENDA ============ */
+function citasDe(fecha){ return D.citas.filter(c=>c.fecha===fecha).sort((a,b)=>a.hora.localeCompare(b.hora)); }
+
+function vAgenda(){
+  const sel = deISO(diaSel);
+  // tira de 21 días alrededor del día seleccionado
+  const ini = new Date(sel); ini.setDate(ini.getDate()-3);
+  let tira='';
+  for(let i=0;i<14;i++){
+    const d=new Date(ini); d.setDate(ini.getDate()+i); const iso=fISO(d);
+    const hay = D.citas.some(c=>c.fecha===iso && c.estado!=='cancelada');
+    tira += `<button class="dia ${iso===diaSel?'sel':''} ${D.horario[d.getDay()].abierto?'':'cerrado'}" data-dia="${iso}">
+      <small>${DIAS_C[d.getDay()]}</small><b>${d.getDate()}</b><span class="punto ${hay?'si':''}"></span></button>`;
+  }
+  const h = D.horario[sel.getDay()];
+  const lista = citasDe(diaSel);
+  const hoy = fISO(new Date());
+  let html = `
+    <div class="nav-fecha">
+      <button class="btn-txt" data-mover="-7">‹ Ant.</button>
+      <h2>${diaSel===hoy?'Hoy':fechaLarga(sel).split(' ')[0]} ${sel.getDate()} ${MESES[sel.getMonth()].slice(0,3)}</h2>
+      <button class="btn-txt" data-mover="7">Sig. ›</button>
+    </div>
+    <div class="semana" id="semana">${tira}</div>
+    ${diaSel!==hoy?'<button class="btn-txt" data-hoy style="padding:0 0 8px">Ir a hoy</button>':''}
+    ${D.bloqueos[diaSel]?'<div class="aviso" style="margin-bottom:10px">Marcaste este día como no disponible.</div>':''}
+    <p class="muted" style="margin:4px 0 12px">${h.abierto ? `Horario: ${hora12(h.ini)} – ${hora12(h.fin)}` : 'Día cerrado (puedes agendar como excepción)'}</p>`;
+
+  const activas = lista.filter(c=>c.estado!=='cancelada');
+  if(!lista.length){
+    html += `<div class="card vacio">Sin citas este día.<br><br><button class="btn-2" data-nueva>+ Agendar cita</button></div>`;
+  } else {
+    lista.forEach(c=>{
+      const cl = clienta(c.clientaId) || {nombre:'(sin nombre)'};
+      const fin = aHora(aMin(c.hora)+c.duracion);
+      const servs = c.servicios.map(id=>servicio(id)?.nombre||'Servicio eliminado');
+      html += `<div class="card cita ${c.estado}" data-cita="${c.id}">
+        <div class="hora">${hora12(c.hora).replace(' ','<br><small>')}</small><small>a ${hora12(fin)}</small></div>
+        <div class="info">
+          <div class="nombre">${esc(cl.nombre)}</div>
+          <div class="muted">${esc(servs.join(' + '))}</div>
+          ${c.estado!=='agendada'?`<span class="chip ${c.estado==='completada'?'ok':'gris'}">${ESTADOS[c.estado]}</span>`:''}
+          ${c.monto!==''&&c.monto!=null?`<span class="chip">${dinero(c.monto)}</span>`:''}
+          ${D.usarAnticipo && c.anticipo ? `<span class="chip alerta">Anticipo ${dinero(c.anticipo)}</span>`:''}
+          ${c.estado==='agendada' && lealtad(c.clientaId).activo && lealtad(c.clientaId).disponibles ? `<span class="chip alerta">★ Le toca beneficio</span>`:''}
+          ${(c.imagenes||[]).length?`<div>${c.imagenes.slice(0,3).map(id=>`<img class="mini" data-img="${id}" alt="">`).join('')}</div>`:''}
+        </div></div>`;
+    });
+    // huecos libres dentro del horario
+    if(h.abierto){
+      const libres = huecos(diaSel, activas, h);
+      if(libres.length) html += `<h3>Espacios libres</h3>` + libres.map(l=>
+        `<div class="card libre" data-nueva-hora="${aHora(l[0])}">${hora12(aHora(l[0]))} – ${hora12(aHora(l[1]))} · ${durTxt(l[1]-l[0])}</div>`).join('');
+    }
+  }
+  $('#vista').innerHTML = html;
+  const s=$('#semana .sel'); if(s) s.scrollIntoView({inline:'center',block:'nearest'});
+  pintarImagenes($('#vista'));
+}
+
+/* ============ OCUPACIÓN DEL MES ============ */
+let mesOc = (()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;})();
+// estado de un día: disp | poca | llena | cerr ; libre = minutos libres aprovechables (huecos de 45 min o más)
+function estadoDia(iso){
+  const d=deISO(iso), h=D.horario[d.getDay()], hoy=fISO(new Date());
+  const pasado = iso<hoy;
+  if(D.bloqueos[iso]) return {e:'cerr', libre:0, pasado, motivo:'Bloqueado'};
+  if(!h.abierto) return {e:'cerr', libre:0, pasado, motivo:'Cerrado'};
+  let cursor=aMin(h.ini); const fin=aMin(h.fin), total=fin-cursor;
+  if(iso===hoy){ const n=new Date(); cursor=Math.max(cursor, Math.ceil((n.getHours()*60+n.getMinutes())/15)*15); }
+  let libre=0;
+  D.citas.filter(c=>c.fecha===iso && c.estado!=='cancelada').sort((a,b)=>a.hora.localeCompare(b.hora)).forEach(c=>{
+    const a=aMin(c.hora), b=a+c.duracion+D.margen; if(a-cursor>=45) libre+=a-cursor; cursor=Math.max(cursor,b); });
+  if(fin-cursor>=45) libre+=fin-cursor;
+  const e = libre<45 ? 'llena' : (libre < (Number(D.pocaHoras)||3)*60 || libre/total < 0.4) ? 'poca' : 'disp';
+  return {e, libre, pasado, motivo:''};
+}
+const ETQ={disp:'Disponible', poca:'Pocos espacios', llena:'Sin espacio', cerr:'No disponible'};
+function diasDelMes(ym){ const [y,m]=ym.split('-').map(Number); const n=new Date(y,m,0).getDate(); return Array.from({length:n},(_,i)=>`${ym}-${pad(i+1)}`); }
+
+function vMes(){
+  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc), hoy=fISO(new Date());
+  const offset=(deISO(dias[0]).getDay()+6)%7; // lunes primero
+  const cuenta={disp:0,poca:0,llena:0,cerr:0};
+  let celdas=['L','M','M','J','V','S','D'].map(x=>`<div class="dn">${x}</div>`).join('') + '<div></div>'.repeat(offset);
+  dias.forEach(iso=>{ const s=estadoDia(iso); if(!s.pasado) cuenta[s.e]++;
+    const hrs=s.libre? (s.libre>=60? Math.floor(s.libre/60)+(s.libre%60>=30?'½':'')+' h' : s.libre+'m') : '';
+    celdas+=`<button class="c ${s.e} ${s.pasado?'pas':''} ${iso===hoy?'hoy':''}" data-dia-mes="${iso}">${deISO(iso).getDate()}<small>${s.e==='cerr'||s.pasado?'':hrs}</small></button>`; });
+  $('#vista').innerHTML=`
+    <div class="nav-fecha">
+      <button class="btn-txt" data-mes-oc="-1">‹</button>
+      <h2 style="text-transform:capitalize">${MESES[m-1]} ${y}</h2>
+      <button class="btn-txt" data-mes-oc="1">›</button>
+    </div>
+    <div class="cal">${celdas}</div>
+    <div class="leyenda">
+      <span><i style="background:var(--vino)"></i>Disponible</span>
+      <span><i style="background:var(--vino-claro)"></i>Pocos espacios</span>
+      <span><i style="background:#E2CDD6"></i>Sin espacio</span>
+      <span><i style="border:1px dashed #B49AA7"></i>Cerrado / bloqueado</span>
+    </div>
+    <p class="muted" style="margin-top:0">El número chico son las horas libres. Toca un día para bloquearlo o ver su agenda.</p>
+    <div class="kpis">
+      <div class="kpi"><small>Días disponibles</small><b>${cuenta.disp}</b></div>
+      <div class="kpi"><small>Pocos espacios</small><b>${cuenta.poca}</b></div>
+      <div class="kpi"><small>Días llenos</small><b>${cuenta.llena}</b></div>
+      <div class="kpi"><small>Cerrados</small><b>${cuenta.cerr}</b></div>
+    </div>
+    ${y===new Date().getFullYear()&&m===new Date().getMonth()+1?'<p class="muted">Los totales cuentan desde hoy.</p>':'<div style="height:12px"></div>'}
+    <button class="btn" data-compartir-mes>Crear imagen para Instagram</button>`;
+}
+
+function hojaDiaMes(iso){
+  const s=estadoDia(iso), d=deISO(iso), n=D.citas.filter(c=>c.fecha===iso&&c.estado!=='cancelada').length;
+  abrirHoja(`<div class="hoja-top"><h2>${fechaLarga(d)}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <p><b>${ETQ[s.e]}</b>${s.motivo?` · ${s.motivo}`:''}<br><span class="muted">${n} cita${n===1?'':'s'}${s.libre?` · ${durTxt(s.libre)} libres`:''}</span></p>
+    <button class="btn-2" style="width:100%" data-bloquear="${iso}">${D.bloqueos[iso]?'Quitar bloqueo (volver a disponible)':'Marcar como no disponible'}</button>
+    <div style="height:10px"></div>
+    <button class="btn" data-ir-dia="${iso}">Ver agenda de este día</button>`);
+}
+
+let _logoIG=null, _anton=null;
+function cargarLogoIG(){ if(_logoIG) return _logoIG; _logoIG=new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src='logo-ig.png'; }); return _logoIG; }
+function cargarAnton(){ if(_anton) return _anton; _anton=Promise.all(['400 40px "DM Serif Display"','500 40px Quicksand','600 40px Quicksand','700 40px Quicksand'].map(f=>document.fonts.load(f).catch(()=>{}))); return _anton; }
+async function imagenMes(){
+  const [y,m]=mesOc.split('-').map(Number), dias=diasDelMes(mesOc);
+  await cargarAnton();
+  const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const FONDO='#EDDCE4', CLARO='#F7EEF2', PLUM='#783F54', F='Quicksand, sans-serif', T='"DM Serif Display", Georgia, serif';
+  x.fillStyle=FONDO; x.fillRect(0,0,W,H);
+  // destellos como en el feed
+  [[110,210,34],[960,330,22],[1032,1290,15],[70,1560,24],[1010,1830,30],[180,560,14]].forEach(([a,b,r])=>estrella(x,a,b,r,PLUM));
+  const logo=await cargarLogoIG(); if(logo){ const lw=470, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,150,lw,lh); }
+  x.textAlign='center'; x.fillStyle=PLUM;
+  x.font=`500 40px ${F}`; x.fillText('Agenda de',W/2,480);
+  x.font=`100px ${T}`; x.fillText(MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1),W/2,630);
+  // cuadrícula
+  const gx=90, gw=W-180, gap=14, cel=(gw-6*gap)/7, gy=740;
+  x.font=`700 34px ${F}`;
+  ['L','M','M','J','V','S','D'].forEach((t,i)=>x.fillText(t,gx+i*(cel+gap)+cel/2,gy));
+  const offset=(deISO(dias[0]).getDay()+6)%7;
+  dias.forEach((iso,i)=>{ const p=i+offset, col=p%7, fil=Math.floor(p/7);
+    const cx=gx+col*(cel+gap), cy=gy+28+fil*(cel+gap); const s=estadoDia(iso); const e=s.pasado?'pas':s.e;
+    x.beginPath(); x.roundRect(cx,cy,cel,cel,cel/2);
+    let tinta;
+    if(e==='disp'){ x.fillStyle=PLUM; x.fill(); tinta='#fff'; }
+    else if(e==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=4; x.strokeStyle=PLUM; x.stroke(); tinta=PLUM; }
+    else if(e==='pas'){ tinta='rgba(120,63,84,.22)'; }
+    else { tinta='rgba(120,63,84,.42)'; }
+    x.fillStyle=tinta; x.font=`700 44px ${F}`; x.textBaseline='middle'; const num=String(deISO(iso).getDate());
+    x.fillText(num,cx+cel/2,cy+cel/2+3);
+    if(e==='llena'||e==='cerr'){ const tw=x.measureText(num).width; x.strokeStyle=tinta; x.lineWidth=4; x.beginPath(); x.moveTo(cx+cel/2-tw/2-8,cy+cel/2+3); x.lineTo(cx+cel/2+tw/2+8,cy+cel/2+3); x.stroke(); }
+    x.textBaseline='alphabetic'; });
+  const filas=Math.ceil((dias.length+offset)/7), ly=gy+28+filas*(cel+gap)+80;
+  // leyenda
+  const items=[['disp','Disponible'],['poca','Pocos espacios'],['llena','Sin espacio']];
+  x.font=`700 30px ${F}`; x.textAlign='left';
+  const anchos=items.map(it=>58+x.measureText(it[1]).width), totalW=anchos.reduce((a,b)=>a+b,0)+44*(items.length-1); let lx=(W-totalW)/2;
+  items.forEach((it,i)=>{ x.beginPath(); x.arc(lx+19,ly-11,19,0,Math.PI*2);
+    if(it[0]==='disp'){ x.fillStyle=PLUM; x.fill(); } else if(it[0]==='poca'){ x.fillStyle=CLARO; x.fill(); x.lineWidth=3; x.strokeStyle=PLUM; x.stroke(); }
+    else { x.lineWidth=3; x.strokeStyle='rgba(120,63,84,.42)'; x.beginPath(); x.moveTo(lx+4,ly-11); x.lineTo(lx+34,ly-11); x.stroke(); }
+    x.fillStyle=PLUM; x.fillText(it[1],lx+52,ly); lx+=anchos[i]+44; });
+  // cierre
+  x.textAlign='center'; x.fillStyle=PLUM;
+  x.font=`54px ${T}`; x.fillText('Agenda tu cita por DM',W/2,H-235);
+  x.font=`500 32px ${F}`; x.fillText('@baddiesstudio  ·  CDMX Norte',W/2,H-165);
+  return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
+}
+async function compartirMes(){
+  const t=await imagenMes(); const [y,m]=mesOc.split('-');
+  abrirHoja(`<div class="hoja-top"><h2>Tu imagen</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <img src="${t.url}" alt="Disponibilidad del mes" style="width:100%;border-radius:16px;display:block;margin:6px 0 12px">
+    <button class="btn" id="btnCompartirMes">Compartir o guardar</button>
+    <p class="muted" style="text-align:center">Elige Instagram para subirla a tu historia, o "Guardar imagen" para tenerla en Fotos.</p>`);
+  $('#btnCompartirMes').addEventListener('click', async ()=>{
+    const file=new File([t.blob],`disponibilidad-${MESES[Number(m)-1]}-${y}.png`,{type:'image/png'});
+    try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }
+    catch(e){ if(e.name==='AbortError') return; }
+    verImagen(t.url); aviso('Mantén presionada la imagen para guardarla');
+  });
+}
+
+function huecos(fecha, citas, h){
+  const out=[]; let cursor=aMin(h.ini); const fin=aMin(h.fin);
+  if(fecha===fISO(new Date())){ const n=new Date(); cursor=Math.max(cursor, Math.ceil((n.getHours()*60+n.getMinutes())/15)*15); }
+  citas.forEach(c=>{ const a=aMin(c.hora), b=a+c.duracion+D.margen;
+    if(a-cursor>=30) out.push([cursor,a]); cursor=Math.max(cursor,b); });
+  if(fin-cursor>=30) out.push([cursor,fin]);
+  return out;
+}
+
+/* ============ FORMULARIO DE CITA ============ */
+function abrirHoja(html){ $('#hoja').innerHTML='<div class="asa"></div>'+html; $('#velo').classList.add('abierto'); }
+function cerrarHoja(){ $('#velo').classList.remove('abierto'); }
+
+function formCita(cita, preset={}){
+  if(cita && cita._antes===undefined) cita._antes = cita.estado;
+  const c = cita || {id:null, clientaId:preset.clientaId||'', fecha:preset.fecha||diaSel, hora:preset.hora||'', servicios:[], duracion:0, monto:'', anticipo:'', estado:'agendada', notas:''};
+  const cl = clienta(c.clientaId);
+  const activos = D.servicios.filter(s=>s.activo || c.servicios.includes(s.id));
+  abrirHoja(`
+    <div class="hoja-top"><h2>${cita?'Editar cita':'Nueva cita'}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <form id="fCita" autocomplete="off">
+      <label>Clienta</label>
+      <input name="nombre" list="lsClientas" placeholder="Nombre" value="${esc(cl?.nombre||'')}" required>
+      <datalist id="lsClientas">${D.clientas.map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>
+      <label>Teléfono (WhatsApp)</label>
+      <input name="tel" type="tel" inputmode="tel" placeholder="10 dígitos" value="${esc(cl?.tel||'')}">
+      <label>Servicio(s) — puedes elegir varios</label>
+      <div class="servs" id="servs">${activos.map(s=>`<button type="button" class="serv ${c.servicios.includes(s.id)?'sel':''}" data-serv="${s.id}">${esc(s.nombre)}</button>`).join('')}</div>
+      <div class="fila">
+        <div><label>Fecha</label><input name="fecha" type="date" value="${c.fecha}" required></div>
+        <div><label>Hora</label><input name="hora" type="time" step="900" value="${c.hora}" required></div>
+      </div>
+      <div class="fila">
+        <div><label>Duración</label>${selDur('duracion', c.duracion, true, 'Elegir…')}</div>
+        <div><label>Cobro ($)</label><input name="monto" type="number" inputmode="decimal" min="0" step="any" placeholder="Opcional" value="${c.monto??''}"></div>
+      </div>
+      ${D.usarAnticipo?`<label>Anticipo recibido ($)</label><input name="anticipo" type="number" inputmode="decimal" min="0" step="any" value="${c.anticipo??''}">`:''}
+      ${cita?`<label>Estado</label><select name="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${c.estado===k?'selected':''}>${v}</option>`).join('')}</select>`:''}
+      ${(()=>{ if(!cita||!cl) return ''; const l=lealtad(cl.id); if(!l.activo) return '';
+        const ya=(cl.canjes||[]).some(x=>x.citaId===c.id);
+        if(ya) return `<div class="aviso" style="background:var(--vino-claro);color:var(--vino-osc)">★ En esta cita se canjeó: ${esc(l.beneficio)}</div>`;
+        if(l.disponibles) return `<div class="aviso" style="background:var(--vino-claro);color:var(--vino-osc)">★ ${esc(cl.nombre.split(' ')[0])} tiene ${esc(l.beneficio)} por canjear.<br><button type="button" class="btn-txt" style="padding:6px 0 0" data-canjear-cita="${c.id}">Canjear en esta cita</button></div>`;
+        return ''; })()}
+      <label>Diseño de referencia</label>
+      <div class="fotos" id="fotos"></div>
+      <input type="file" id="inFoto" accept="image/*" multiple hidden>
+      <label>Notas</label>
+      <textarea name="notas" placeholder="Diseño, largo, color…">${esc(c.notas||'')}</textarea>
+      <div id="avisos"></div>
+      <div style="height:14px"></div>
+      <button class="btn" type="submit">${cita?'Guardar cambios':'Agendar'}</button>
+      ${cita?`
+        <div class="fila" style="margin-top:10px">
+          ${c.estado==='agendada'?`<button type="button" class="btn-2" data-completar="${c.id}">✓ Completada</button>`:''}
+          ${cl?.tel?`<button type="button" class="btn-2" data-wa="${c.id}">Recordatorio WhatsApp</button>`:''}
+        </div>
+        <button type="button" class="btn-peligro" style="width:100%;margin-top:8px" data-borrar-cita="${c.id}">Eliminar cita</button>`:''}
+    </form>`);
+
+  const f = $('#fCita');
+  let sel = [...c.servicios];
+  // fotos: ids guardados + nuevas (aún sin guardar)
+  let fotos = (c.imagenes||[]).map(id=>({id, guardada:true}));
+  const quitadas = [];
+  const pintarFotos = () => {
+    $('#fotos').innerHTML = fotos.map((x,i)=>`<div class="foto"><img ${x.data?`src="${x.data}"`:`data-img="${x.id}"`} data-ver="${i}" alt="Diseño"><button type="button" class="quitar" data-quitar-foto="${i}" aria-label="Quitar">×</button></div>`).join('')
+      + `<button type="button" class="agregar-foto" id="btnFoto">+ Agregar imagen</button>`;
+    pintarImagenes($('#fotos'));
+  };
+  pintarFotos();
+  $('#fotos').addEventListener('click', async e=>{
+    if(e.target.closest('#btnFoto')){ $('#inFoto').click(); return; }
+    const q=e.target.closest('[data-quitar-foto]'); if(q){ const [x]=fotos.splice(Number(q.dataset.quitarFoto),1); if(x.guardada) quitadas.push(x.id); pintarFotos(); return; }
+    const v=e.target.closest('[data-ver]'); if(v && v.src) verImagen(v.src);
+  });
+  $('#inFoto').addEventListener('change', async e=>{
+    for(const file of e.target.files){ try{ fotos.push({id:uid(), data:await comprimir(file)}); }catch(err){ aviso('No se pudo leer una imagen'); } }
+    e.target.value=''; pintarFotos();
+  });
+  const recalcular = () => {
+    const dur = sel.reduce((a,id)=>a+(Number(servicio(id)?.duracion)||0),0);
+    if(dur){
+      if(![...f.duracion.options].some(o=>Number(o.value)===dur)){ const o=new Option(durTxt(dur),dur); f.duracion.add(o); }
+      f.duracion.value = dur;
+    }
+    const pr = sel.map(id=>servicio(id)?.precio).filter(p=>p!==''&&p!=null);
+    if(pr.length===sel.length && sel.length && !f.monto.value) f.monto.value = pr.reduce((a,p)=>a+Number(p),0);
+    validar();
+  };
+  const validar = () => {
+    const msgs=[];
+    if(f.fecha.value && f.hora.value && f.duracion.value){
+      const d=deISO(f.fecha.value), h=D.horario[d.getDay()];
+      const a=aMin(f.hora.value), b=a+Number(f.duracion.value);
+      if(!h.abierto) msgs.push(['aviso',`${DIAS[d.getDay()]} normalmente no abres. Se agendará como excepción.`]);
+      else if(a<aMin(h.ini)||b>aMin(h.fin)) msgs.push(['aviso',`Termina a las ${hora12(aHora(b))}, fuera de tu horario (${hora12(h.ini)} – ${hora12(h.fin)}).`]);
+      D.citas.filter(x=>x.fecha===f.fecha.value && x.id!==c.id && x.estado!=='cancelada').forEach(x=>{
+        const xa=aMin(x.hora), xb=xa+x.duracion;
+        if(a<xb+D.margen && b+D.margen>xa) msgs.push(['aviso error',`Se empalma con ${esc(clienta(x.clientaId)?.nombre||'otra cita')} (${hora12(x.hora)} – ${hora12(aHora(xb))}).`]);
+      });
+    }
+    $('#avisos').innerHTML = msgs.map(m=>`<div class="${m[0]}">${m[1]}</div>`).join('');
+  };
+  $('#servs').addEventListener('click', e=>{
+    const b=e.target.closest('[data-serv]'); if(!b) return;
+    const id=b.dataset.serv; sel = sel.includes(id) ? sel.filter(x=>x!==id) : [...sel,id];
+    b.classList.toggle('sel'); recalcular();
+  });
+  f.nombre.addEventListener('change', ()=>{
+    const x=D.clientas.find(k=>k.nombre.toLowerCase()===f.nombre.value.trim().toLowerCase());
+    if(x && !f.tel.value) f.tel.value=x.tel||'';
+  });
+  ['fecha','hora'].forEach(n=>f[n].addEventListener('input',validar)); f.duracion.addEventListener('change',validar);
+  validar();
+
+  f.addEventListener('submit', async e=>{
+    e.preventDefault();
+    if(!sel.length){ aviso('Elige al menos un servicio'); return; }
+    const nombre=f.nombre.value.trim();
+    let k = D.clientas.find(x=>x.nombre.toLowerCase()===nombre.toLowerCase());
+    if(!k){ k={id:uid(), nombre, tel:f.tel.value.trim(), notas:''}; D.clientas.push(k); }
+    else if(f.tel.value.trim()) k.tel=f.tel.value.trim();
+    const datos = {
+      clientaId:k.id, fecha:f.fecha.value, hora:f.hora.value, servicios:sel,
+      duracion:Number(f.duracion.value), monto:f.monto.value===''?'':Number(f.monto.value),
+      anticipo: f.anticipo ? (f.anticipo.value===''?'':Number(f.anticipo.value)) : (c.anticipo??''),
+      estado: f.estado ? f.estado.value : c.estado, notas:f.notas.value.trim(),
+      imagenes: fotos.map(x=>x.id)
+    };
+    try{
+      for(const x of fotos) if(x.data) await imgPut(x.id, x.data);
+      for(const id of quitadas) await imgDel(id);
+    }catch(err){ aviso('No se pudieron guardar las imágenes'); datos.imagenes=fotos.filter(x=>x.guardada).map(x=>x.id); }
+    const nuevaCompletada = datos.estado==='completada' && (!cita || cita._antes!=='completada');
+    if(cita){ delete cita._antes; Object.assign(cita, datos); } else D.citas.push({id:uid(), creada:new Date().toISOString(), ...datos});
+    guardar(); cerrarHoja(); diaSel=datos.fecha; tab='agenda'; render();
+    aviso(cita?'Cita actualizada':'Cita agendada ✨');
+    if(nuevaCompletada) ofrecerTarjeta(k.id);
+  });
+}
+
+function recordatorio(c){
+  const k=clienta(c.clientaId); if(!k?.tel) return;
+  const d=deISO(c.fecha);
+  const servs=c.servicios.map(id=>servicio(id)?.nombre).filter(Boolean).join(' + ');
+  const txt=`¡Hola ${k.nombre.split(' ')[0]}! 💅 Te recuerdo tu cita en Baddies Studio el ${fechaLarga(d).toLowerCase()} a las ${hora12(c.hora)} para ${servs.toLowerCase()}. ¡Te espero!`;
+  window.open(`https://wa.me/${telLimpio(k.tel)}?text=${encodeURIComponent(txt)}`,'_blank');
+}
+
+/* ============ CLIENTAS ============ */
+function vClientas(){
+  const q=busqueda.toLowerCase();
+  const lista=D.clientas.filter(k=>k.nombre.toLowerCase().includes(q)||(k.tel||'').includes(q))
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  let html=`<h2>Clientas</h2><input id="buscar" type="search" placeholder="Buscar por nombre o teléfono" value="${esc(busqueda)}"><div style="height:10px"></div>`;
+  if(!lista.length) html+=`<div class="card vacio">${D.clientas.length?'Sin resultados.':'Aún no hay clientas. Se agregan solas al agendar una cita.'}</div>`;
+  else html+=`<div class="card">`+lista.map(k=>{
+    const cs=D.citas.filter(c=>c.clientaId===k.id && c.estado==='completada');
+    const ult=cs.map(c=>c.fecha).sort().pop();
+    return `<div class="lista-item" data-clienta="${k.id}"><div><b>${esc(k.nombre)}</b><div class="muted">${cs.length} visita${cs.length===1?'':'s'}${ult?' · última '+deISO(ult).getDate()+' '+MESES[deISO(ult).getMonth()].slice(0,3):''}</div>${lealtad(k.id).activo&&lealtad(k.id).disponibles?'<span class="chip alerta">★ Beneficio disponible</span>':''}</div><span class="muted">›</span></div>`;
+  }).join('')+`</div>`;
+  $('#vista').innerHTML=html;
+  const b=$('#buscar'); b.addEventListener('input',()=>{busqueda=b.value; const p=b.selectionStart; vClientas(); const n=$('#buscar'); n.focus(); n.setSelectionRange(p,p);});
+}
+
+function fichaClienta(k){
+  const cs=D.citas.filter(c=>c.clientaId===k.id).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+  const total=cs.filter(c=>c.estado==='completada').reduce((a,c)=>a+(Number(c.monto)||0),0);
+  abrirHoja(`
+    <div class="hoja-top"><h2>${esc(k.nombre)}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <form id="fClienta">
+      <label>Nombre</label><input name="nombre" value="${esc(k.nombre)}" required>
+      <label>Teléfono</label><input name="tel" type="tel" value="${esc(k.tel||'')}">
+      <label>Notas de la clienta</label><textarea name="notas" placeholder="Preferencias, forma de uña, colores favoritos…">${esc(k.notas||'')}</textarea>
+      <div style="height:12px"></div>
+      <div class="fila"><button class="btn" type="submit">Guardar</button>
+        <button type="button" class="btn-2" data-nueva-para="${k.id}">+ Cita</button></div>
+    </form>
+    ${tarjetaLealtad(k)}
+    <h3>Historial · ${dinero(total)} en total</h3>
+    <div class="card">${cs.length?cs.map(c=>`<div class="lista-item"><div><b>${deISO(c.fecha).getDate()} ${MESES[deISO(c.fecha).getMonth()].slice(0,3)} ${deISO(c.fecha).getFullYear()}</b>
+      <div class="muted">${esc(c.servicios.map(id=>servicio(id)?.nombre||'—').join(' + '))}</div>
+      ${(c.imagenes||[]).map(id=>`<img class="mini" data-img="${id}" data-ver-img alt="">`).join('')}</div>
+      <div style="text-align:right"><span class="chip ${c.estado==='completada'?'ok':c.estado==='agendada'?'':'gris'}">${ESTADOS[c.estado]}</span>${c.monto!==''?`<div class="muted">${dinero(c.monto)}</div>`:''}</div></div>`).join(''):'<div class="muted">Sin citas todavía.</div>'}</div>
+    <button class="btn-peligro" style="width:100%" data-borrar-clienta="${k.id}">Eliminar clienta</button>`);
+  pintarImagenes($('#hoja'));
+  $('#fClienta').addEventListener('submit',e=>{e.preventDefault(); const f=e.target;
+    k.nombre=f.nombre.value.trim(); k.tel=f.tel.value.trim(); k.notas=f.notas.value.trim();
+    guardar(); cerrarHoja(); render(); aviso('Clienta guardada');});
+}
+
+/* ============ GANANCIAS ============ */
+function vGanancias(){
+  const [y,m]=mesSel.split('-').map(Number);
+  const delMes=D.citas.filter(c=>c.fecha.startsWith(mesSel));
+  const comp=delMes.filter(c=>c.estado==='completada');
+  const total=comp.reduce((a,c)=>a+(Number(c.monto)||0),0);
+  const sinMonto=comp.filter(c=>c.monto===''||c.monto==null).length;
+  const pend=delMes.filter(c=>c.estado==='agendada');
+  const porCobrar=pend.reduce((a,c)=>a+(Number(c.monto)||0),0);
+  const faltas=delMes.filter(c=>c.estado==='noasistio').length;
+  // anterior
+  const pm = m===1?`${y-1}-12`:`${y}-${pad(m-1)}`;
+  const totalAnt=D.citas.filter(c=>c.fecha.startsWith(pm)&&c.estado==='completada').reduce((a,c)=>a+(Number(c.monto)||0),0);
+  const dif = totalAnt ? Math.round((total-totalAnt)/totalAnt*100) : null;
+  // por servicio (si una cita tiene varios servicios, el monto se reparte proporcional a la duración)
+  const porServ={};
+  comp.forEach(c=>{ const tot=c.servicios.reduce((a,id)=>a+(Number(servicio(id)?.duracion)||1),0)||1;
+    c.servicios.forEach(id=>{ const n=servicio(id)?.nombre||'Otro'; porServ[n]=porServ[n]||{n:0,monto:0};
+      porServ[n].n++; porServ[n].monto+=(Number(c.monto)||0)*((Number(servicio(id)?.duracion)||1)/tot); }); });
+  const filas=Object.entries(porServ).sort((a,b)=>b[1].monto-a[1].monto);
+  const max=Math.max(1,...filas.map(f=>f[1].monto));
+
+  $('#vista').innerHTML=`
+    <div class="nav-fecha">
+      <button class="btn-txt" data-mes="-1">‹</button>
+      <h2 style="text-transform:capitalize">${MESES[m-1]} ${y}</h2>
+      <button class="btn-txt" data-mes="1">›</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi grande"><small>Ganado este mes</small><b>${dinero(total)}</b>
+        ${dif!==null?`<small>${dif>=0?'▲':'▼'} ${Math.abs(dif)}% vs. ${MESES[(m+10)%12]}</small>`:''}</div>
+      <div class="kpi"><small>Citas completadas</small><b>${comp.length}</b></div>
+      <div class="kpi"><small>Ticket promedio</small><b>${dinero(comp.length?total/comp.length:0)}</b></div>
+      <div class="kpi"><small>Por atender</small><b>${pend.length}</b>${porCobrar?`<small>${dinero(porCobrar)} estimado</small>`:''}</div>
+      <div class="kpi"><small>No asistieron</small><b>${faltas}</b></div>
+    </div>
+    ${sinMonto?`<div class="aviso">${sinMonto} cita${sinMonto>1?'s':''} completada${sinMonto>1?'s':''} sin cobro registrado. Agrégalo para que el total sea exacto.</div>`:''}
+    <h3>Por servicio</h3>
+    <div class="card">${filas.length?filas.map(([n,v])=>`<div class="barra-fila"><div class="fila"><span>${esc(n)} <span class="muted">· ${v.n}</span></span><b style="text-align:right">${dinero(v.monto)}</b></div><div class="barra"><i style="width:${v.monto/max*100}%"></i></div></div>`).join(''):'<div class="muted">Aún no hay citas completadas este mes.</div>'}</div>
+    <p class="muted">Solo cuentan las citas marcadas como <b>Completada</b> con su cobro.</p>`;
+}
+
+/* ============ AJUSTES ============ */
+function vAjustes(){
+  $('#vista').innerHTML=`
+    <h2>Ajustes</h2>
+    <h3>Servicios</h3>
+    <div class="card">
+      ${D.servicios.map(s=>`<div class="lista-item" data-editserv="${s.id}" style="${s.activo?'':'opacity:.5'}">
+        <div><b>${esc(s.nombre)}</b><div class="muted">${durTxt(s.duracion)} · ${s.precio!==''?dinero(s.precio):'Precio sin definir'}${s.activo?'':' · oculto'}</div></div><span class="muted">›</span></div>`).join('')}
+      <button class="btn-2" style="width:100%;margin-top:10px" data-nuevoserv>+ Agregar servicio</button>
+    </div>
+    <h3>Horario</h3>
+    <div class="card">
+      ${[1,2,3,4,5,6,0].map(i=>{const h=D.horario[i]; return `<div class="horario-dia">
+        <input type="checkbox" data-h-abierto="${i}" ${h.abierto?'checked':''}><b>${DIAS_C[i]}</b>
+        <input type="time" step="900" data-h-ini="${i}" value="${h.ini}"><input type="time" step="900" data-h-fin="${i}" value="${h.fin}"></div>`;}).join('')}
+      <p class="muted">Desmarca los días que no abres. Igual puedes agendar en ellos como excepción.</p>
+      <label>Tiempo libre entre citas (minutos)</label>
+      <input type="number" min="0" step="5" id="margen" value="${D.margen}">
+    </div>
+    <h3>Ocupación del mes</h3>
+    <div class="card"><label style="margin-top:0">Un día tiene "pocos espacios" si le quedan menos de (horas libres)</label>
+      <input type="number" id="pocaHoras" inputmode="numeric" min="1" max="12" value="${D.pocaHoras}"></div>
+    <h3>Tarjeta de lealtad</h3>
+    <div class="card">
+      <div class="switch"><span>Usar tarjeta de lealtad</span><input type="checkbox" id="lActivo" ${D.lealtad.activo?'checked':''}></div>
+      <label>Visitas para ganar el beneficio</label>
+      <input type="number" id="lVisitas" inputmode="numeric" min="1" max="20" value="${D.lealtad.visitas}">
+      <label>Beneficio</label>
+      <input id="lBeneficio" placeholder="Ej. 50% de descuento en tu siguiente servicio" value="${esc(D.lealtad.beneficio)}">
+      <p class="muted">Solo cuentan las citas marcadas como Completada. Al llegar a las visitas indicadas, la clienta gana el beneficio y lo canjeas en su siguiente cita.</p>
+    </div>
+    <h3>Anticipos</h3>
+    <div class="card"><div class="switch"><span>Registrar anticipo en las citas</span><input type="checkbox" id="anticipo" ${D.usarAnticipo?'checked':''}></div>
+      <p class="muted">Actívalo cuando empieces a cobrar para apartar.</p></div>
+    <h3>Respaldo</h3>
+    <div class="card">
+      <p class="muted" style="margin-top:0">Tus datos viven solo en este teléfono. Haz un respaldo seguido (por ejemplo, guárdalo en iCloud) por si cambias o pierdes el equipo.</p>
+      <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
+      <input type="file" id="archivo" hidden>
+    </div>
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.8</p>`;
+  document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
+    const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
+    if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
+    if('hIni' in el.dataset) D.horario[i].ini=el.value;
+    if('hFin' in el.dataset) D.horario[i].fin=el.value;
+    guardar(); aviso('Horario guardado');
+  }));
+  $('#margen').addEventListener('change',e=>{D.margen=Math.max(0,Number(e.target.value)||0); guardar(); aviso('Guardado');});
+  $('#pocaHoras').addEventListener('change',e=>{D.pocaHoras=Math.min(12,Math.max(1,Number(e.target.value)||3)); e.target.value=D.pocaHoras; guardar(); aviso('Guardado');});
+  $('#lActivo').addEventListener('change',e=>{D.lealtad.activo=e.target.checked; guardar(); aviso(e.target.checked?'Tarjeta activada':'Tarjeta desactivada');});
+  $('#lVisitas').addEventListener('change',e=>{D.lealtad.visitas=Math.min(20,Math.max(1,Number(e.target.value)||5)); e.target.value=D.lealtad.visitas; guardar(); aviso('Guardado');});
+  $('#lBeneficio').addEventListener('change',e=>{D.lealtad.beneficio=e.target.value.trim(); guardar(); aviso('Beneficio guardado');});
+  $('#anticipo').addEventListener('change',e=>{D.usarAnticipo=e.target.checked; guardar(); aviso(e.target.checked?'Anticipos activados':'Anticipos desactivados');});
+  $('#archivo').addEventListener('change',importar);
+}
+
+function formServicio(s){
+  const nuevo=!s; s=s||{id:null,nombre:'',duracion:'',precio:'',activo:true};
+  const usado=D.citas.some(c=>c.servicios.includes(s.id));
+  abrirHoja(`
+    <div class="hoja-top"><h2>${nuevo?'Nuevo servicio':'Editar servicio'}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <form id="fServ">
+      <label>Nombre</label><input name="nombre" value="${esc(s.nombre)}" placeholder="Ej. Pedicure" required>
+      <div class="fila">
+        <div><label>Duración</label>${selDur('duracion', s.duracion, false, 'Sin definir')}</div>
+        <div><label>Precio base ($)</label><input name="precio" type="number" inputmode="decimal" min="0" step="any" value="${s.precio}" placeholder="Opcional"></div>
+      </div>
+      <p class="muted">Si el precio o el tiempo varían, déjalos vacíos y elígelos en cada cita.</p>
+      ${nuevo?'':`<div class="switch"><span>Mostrar al agendar</span><input type="checkbox" name="activo" ${s.activo?'checked':''}></div>`}
+      <div style="height:12px"></div>
+      <button class="btn" type="submit">Guardar</button>
+      ${nuevo?'':`<button type="button" class="btn-peligro" style="width:100%;margin-top:8px" data-borrar-serv="${s.id}">${usado?'Este servicio tiene citas: mejor ocúltalo':'Eliminar servicio'}</button>`}
+    </form>`);
+  $('#fServ').addEventListener('submit',e=>{e.preventDefault(); const f=e.target;
+    const d={nombre:f.nombre.value.trim(), duracion:f.duracion.value===''?'':Number(f.duracion.value), precio:f.precio.value===''?'':Number(f.precio.value), activo:f.activo?f.activo.checked:true};
+    if(nuevo) D.servicios.push({id:uid(),...d}); else Object.assign(s,d);
+    guardar(); cerrarHoja(); render(); aviso('Servicio guardado');});
+}
+
+async function exportar(){
+  const imagenes={};
+  for(const c of D.citas) for(const id of (c.imagenes||[])){ const d=await imgGet(id); if(d) imagenes[id]=d; }
+  const txt=JSON.stringify({...D, imagenesRespaldo:imagenes});
+  const nombre=`baddies-respaldo-${fISO(new Date())}.json`;
+  try{
+    const file=new File([txt],nombre,{type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Respaldo Baddies'}); return; }
+  }catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=nombre; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function importar(e){
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=()=>{
+    try{ const x=JSON.parse(r.result); if(!x.citas||!x.servicios) throw 0;
+      pedirConfirmacion(`Se reemplazarán los datos actuales con el respaldo (${x.citas.length} citas, ${(x.clientas||[]).length} clientas).`,()=>{ const im=x.imagenesRespaldo||{}; delete x.imagenesRespaldo; D=x;
+        Object.entries(im).forEach(([id,d])=>imgPut(id,d).catch(()=>{})); });
+    }catch(err){ aviso('El archivo no es un respaldo válido'); }
+  }; r.readAsText(file); e.target.value='';
+}
+// confirmación propia (sin alert/confirm del navegador)
+let _conf=null;
+function pedirConfirmacion(msg, accion){
+  _conf=accion||null;
+  abrirHoja(`<h2>¿Seguro?</h2><p>${esc(msg)}</p><div class="fila"><button class="btn-2" data-cerrar>Cancelar</button><button class="btn" data-confirmar>Sí, continuar</button></div>`);
+}
+
+/* ============ EVENTOS ============ */
+document.addEventListener('click', e=>{
+  const t=e.target.closest('button,[data-cita],[data-clienta],[data-editserv],[data-nueva-hora]'); if(!t) return;
+  const ds=t.dataset;
+  if(ds.tab){ tab=ds.tab; render(); window.scrollTo(0,0); return; }
+  if(ds.dia){ diaSel=ds.dia; render(); return; }
+  if(ds.mover){ const d=deISO(diaSel); d.setDate(d.getDate()+Number(ds.mover)); diaSel=fISO(d); render(); return; }
+  if('hoy' in ds){ diaSel=fISO(new Date()); render(); return; }
+  if('nueva' in ds){ formCita(null); return; }
+  if(ds.nuevaHora){ formCita(null,{hora:ds.nuevaHora}); return; }
+  if(ds.nuevaPara){ formCita(null,{clientaId:ds.nuevaPara, fecha:fISO(new Date())}); return; }
+  if(ds.cita){ formCita(D.citas.find(c=>c.id===ds.cita)); return; }
+  if(ds.clienta){ fichaClienta(clienta(ds.clienta)); return; }
+  if(ds.editserv){ formServicio(servicio(ds.editserv)); return; }
+  if('nuevoserv' in ds){ formServicio(null); return; }
+  if('cerrar' in ds){ cerrarHoja(); return; }
+  if(ds.completar){ const c=D.citas.find(x=>x.id===ds.completar); c.estado='completada';
+    if(c.monto===''){ /* el aviso de tarjeta sale al guardar el cobro */ guardar(); formCita(c); aviso('Marcada como completada. Escribe el cobro 👇'); setTimeout(()=>$('#fCita [name=monto]')?.focus(),300); return; }
+    delete c._antes; guardar(); cerrarHoja(); render(); aviso('Cita completada'); ofrecerTarjeta(c.clientaId); return; }
+  if(ds.canjear){ const id=ds.canjear; pedirConfirmacion(`Se registrará que ${clienta(id).nombre} usó: ${lealtad(id).beneficio}.`,()=>canjear(id)); return; }
+  if(ds.canjearCita){ const c=D.citas.find(x=>x.id===ds.canjearCita); canjear(c.clientaId,c.id); formCita(c); aviso('Beneficio canjeado ★'); return; }
+  if(ds.waTarjeta){ enviarTarjeta(clienta(ds.waTarjeta)); return; }
+  if(ds.wa){ recordatorio(D.citas.find(x=>x.id===ds.wa)); return; }
+  if(ds.borrarCita){ pedirConfirmacion('Se eliminará esta cita.',()=>{borrarImagenes(D.citas.filter(c=>c.id===ds.borrarCita)); D.citas=D.citas.filter(c=>c.id!==ds.borrarCita);}); return; }
+  if(ds.borrarClienta){ const n=D.citas.filter(c=>c.clientaId===ds.borrarClienta).length;
+    pedirConfirmacion(`Se eliminará la clienta${n?` y sus ${n} cita(s)`:''}.`,()=>{D.clientas=D.clientas.filter(k=>k.id!==ds.borrarClienta); borrarImagenes(D.citas.filter(c=>c.clientaId===ds.borrarClienta)); D.citas=D.citas.filter(c=>c.clientaId!==ds.borrarClienta);}); return; }
+  if(ds.borrarServ){ const s=servicio(ds.borrarServ);
+    if(D.citas.some(c=>c.servicios.includes(s.id))){ s.activo=false; guardar(); cerrarHoja(); render(); aviso('Servicio ocultado'); }
+    else pedirConfirmacion(`Se eliminará "${s.nombre}".`,()=>{D.servicios=D.servicios.filter(x=>x.id!==s.id);}); return; }
+  if('confirmar' in ds){ if(_conf){ _conf(); cargarFaltantes(); guardar(); } cerrarHoja(); render(); aviso('Listo'); return; }
+  if('exportar' in ds){ exportar(); return; }
+  if('importar' in ds){ $('#archivo').click(); return; }
+  if(ds.mesOc){ let [y,m]=mesOc.split('-').map(Number); m+=Number(ds.mesOc); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesOc=`${y}-${pad(m)}`; render(); return; }
+  if(ds.diaMes){ hojaDiaMes(ds.diaMes); return; }
+  if(ds.bloquear){ if(D.bloqueos[ds.bloquear]) delete D.bloqueos[ds.bloquear]; else D.bloqueos[ds.bloquear]=true; guardar(); cerrarHoja(); render(); aviso('Listo'); return; }
+  if(ds.irDia){ diaSel=ds.irDia; tab='agenda'; cerrarHoja(); render(); window.scrollTo(0,0); return; }
+  if('compartirMes' in ds){ compartirMes(); return; }
+  if(ds.mes){ let [y,m]=mesSel.split('-').map(Number); m+=Number(ds.mes); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesSel=`${y}-${pad(m)}`; render(); return; }
+});
+$('#fab').addEventListener('click',()=>formCita(null, tab==='agenda'?{}:{fecha:fISO(new Date())}));
+$('#velo').addEventListener('click',e=>{ if(e.target.id==='velo') cerrarHoja(); const m=e.target.closest('[data-ver-img]'); if(m&&m.src) verImagen(m.src); });
+$('#visor').addEventListener('click',()=>$('#visor').classList.remove('abierto'));
+
+function datosEjemplo(){
+  const d=datosIniciales(); const dur=[120,60,105,90,45,30,75], pre=[450,280,400,350,180,100,250];
+  d.servicios.forEach((s,i)=>{ s.duracion=dur[i]; s.precio=pre[i]; });
+  d.lealtad.beneficio='50% en tu siguiente servicio';
+  const nombres=[['Lupita Ramírez','5511112222'],['Sofía Hernández','5533334444'],['Valeria Cruz','5555556666'],['Mariana López','5577778888'],['Daniela Torres','']];
+  d.clientas=nombres.map(([n,t],i)=>({id:'e'+i,nombre:n,tel:t,notas:i===0?'Le gustan las uñas largas almendradas':''}));
+  const hoy=new Date(); const f=k=>{ const x=new Date(hoy); x.setDate(x.getDate()+k); return fISO(x); };
+  const S=i=>d.servicios[i].id; let n=0;
+  const cita=(k,hora,cl,sv,estado)=>d.citas.push({id:'c'+(n++),clientaId:'e'+cl,fecha:f(k),hora,servicios:[S(sv)],duracion:dur[sv],monto:estado==='completada'||estado==='agendada'?pre[sv]:'',anticipo:'',estado,notas:'',imagenes:[]});
+  for(let i=1;i<=4;i++) cita(-7*i,'11:00',0,1,'completada');
+  cita(-10,'13:00',1,0,'completada'); cita(-12,'16:00',2,3,'completada'); cita(-5,'10:00',3,4,'noasistio');
+  cita(-3,'12:00',1,5,'completada'); cita(-2,'17:00',4,2,'cancelada');
+  cita(0,'10:00',0,1,'agendada'); cita(0,'12:00',1,0,'agendada'); cita(0,'15:00',2,6,'agendada');
+  cita(1,'11:00',3,3,'agendada'); cita(2,'10:00',4,0,'agendada'); cita(2,'13:00',2,1,'agendada'); cita(2,'15:00',1,2,'agendada');
+  cita(4,'16:00',0,4,'agendada');
+  return d;
+}
+try{ if(!localStorage.getItem(CLAVE)){ D=datosEjemplo(); localStorage.setItem(CLAVE, JSON.stringify(D)); } }catch(e){}
+document.getElementById('reiniciarPrueba').addEventListener('click',e=>{ e.preventDefault(); D=datosEjemplo(); guardar(); diaSel=fISO(new Date()); tab='agenda'; render(); aviso('Datos de ejemplo reiniciados'); });
+cargar(); render();
+
+</script>
+</body>
+</html>
