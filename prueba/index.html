@@ -55,13 +55,18 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--blanco);border-top:1
   display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
 nav button{flex:1;background:none;color:var(--gris);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button svg{width:24px;height:24px}
+.ley{display:flex;gap:12px;align-items:center;padding:7px 0}
+.ley .mc{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.mc.disp{background:var(--vino);color:#fff}.mc.poca{background:var(--vino-claro);color:var(--vino-osc)}
+.mc.llena{background:#ECE6E9;color:#A88E9B;text-decoration:line-through}.mc.cerr{border:1.5px dashed #B49AA7;color:#B49AA7}
+.ley b{display:block;font-size:15px}.ley span{display:block;font-size:13px;color:var(--gris)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal .dn{font-size:11px;color:var(--gris);text-align:center;font-weight:600;padding-bottom:2px}
 .cal .c{aspect-ratio:1/1.12;border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--blanco);color:var(--texto);border:0}
 .cal .c small{font-size:10px;font-weight:500;margin-top:2px;opacity:.85}
 .cal .c.disp{background:var(--vino);color:#fff}
 .cal .c.poca{background:var(--vino-claro);color:var(--vino-osc)}
-.cal .c.llena{background:#E2CDD6;color:#A88E9B;text-decoration:line-through}
+.cal .c.llena{background:#ECE6E9;color:#A88E9B;text-decoration:line-through}
 .cal .c.cerr{background:transparent;color:#B49AA7;border:1px dashed var(--linea)}
 .cal .c.pas{opacity:.35}
 .cal .c.hoy{outline:2px solid var(--texto);outline-offset:1px}
@@ -544,13 +549,18 @@ function vMes(){
       <button class="btn-txt" data-mes-oc="1">›</button>
     </div>
     <div class="cal">${celdas}</div>
-    <div class="leyenda">
-      <span><i style="background:var(--vino)"></i>Disponible</span>
-      <span><i style="background:var(--vino-claro)"></i>Pocos espacios</span>
-      <span><i style="background:#E2CDD6"></i>Sin espacio</span>
-      <span><i style="border:1px dashed #B49AA7"></i>Cerrado / bloqueado</span>
+    <div class="card" style="margin-top:12px">
+      <div class="ley"><span class="mc disp">12</span><div><b>Disponible</b><span>Te quedan ${D.pocaHoras} h o más para agendar</span></div></div>
+      <div class="ley"><span class="mc poca">12</span><div><b>Pocos espacios</b><span>Te quedan menos de ${D.pocaHoras} h</span></div></div>
+      <div class="ley"><span class="mc llena">12</span><div><b>Sin espacio</b><span>Ya no cabe ni una cita corta</span></div></div>
+      <div class="ley"><span class="mc cerr">12</span><div><b>Cerrado o bloqueado</b><span>No abres o marcaste el día como no disponible</span></div></div>
+      <details class="sub" style="margin-top:6px"><summary>¿Qué es el número debajo de cada día?</summary>
+        <p style="margin:0 0 8px">Son las <b>horas que todavía puedes agendar</b> ese día, dentro de tu horario.</p>
+        <p style="margin:0 0 8px">Solo se suman los huecos de <b>45 minutos o más</b>, porque un hueco más corto no te alcanza para ninguna clienta. También se descuenta el tiempo libre que dejas entre citas.</p>
+        <p class="muted" style="margin:0 0 10px">Ejemplo: abres de 10:00 am a 7:00 pm (9 h) y tienes dos citas de 2 h. Con el descanso entre ellas, te quedan unas <b>4½ h</b> libres.</p>
+      </details>
     </div>
-    <p class="muted" style="margin-top:0">El número chico son las horas libres. Toca un día para bloquearlo o ver su agenda.</p>
+    <p class="muted" style="margin-top:0">Toca un día para ver su agenda o marcarlo como no disponible.</p>
     <div class="kpis">
       <div class="kpi"><small>Días disponibles</small><b>${cuenta.disp}</b></div>
       <div class="kpi"><small>Pocos espacios</small><b>${cuenta.poca}</b></div>
@@ -885,7 +895,8 @@ function vAjustes(){
       <input type="number" min="0" step="5" id="margen" value="${D.margen}">
     </div>
     <h3>Ocupación del mes</h3>
-    <div class="card"><label style="margin-top:0">Un día tiene "pocos espacios" si le quedan menos de (horas libres)</label>
+    <div class="card"><label style="margin-top:0">Horas libres para considerar "pocos espacios"</label>
+      <p class="muted" style="margin:0 0 8px;font-size:13px">Si a un día le quedan menos horas libres que este número, se pinta de rosa claro. Por ejemplo, con 3: un día con 2 h libres sale como "pocos espacios" y uno con 5 h, como "disponible".</p>
       <input type="number" id="pocaHoras" inputmode="numeric" min="1" max="12" value="${D.pocaHoras}"></div>
     <h3>Mensajes de WhatsApp</h3>
     <div class="card">
@@ -916,7 +927,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.10.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.10.2</p>`;
   $('#vista').querySelectorAll('h3').forEach(t=>{ const card=t.nextElementSibling; const id=t.textContent.trim();
     const d=document.createElement('details'); d.className='sec'; d.dataset.sec=id; if(abiertos.has(id)) d.open=true;
     const s=document.createElement('summary'); s.textContent=id; d.appendChild(s); t.replaceWith(d); if(card) d.appendChild(card);
