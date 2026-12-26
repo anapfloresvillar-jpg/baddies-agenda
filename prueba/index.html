@@ -255,7 +255,7 @@ function lealtad(clientaId){
 const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#783F54" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
 function tarjetaLealtad(k){
   const l=lealtad(k.id); if(!l.activo) return '';
-  let sellos=''; if(l.n===5){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<img src="mano-sb-${ll}.webp" alt="${ll} de 5 uñas pintadas" style="width:150px;display:block;margin:4px auto 0">`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
+  let sellos=''; if(false){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<img src="mano-sb-${ll}.webp" alt="${ll} de 5 uñas pintadas" style="width:150px;display:block;margin:4px auto 0">`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
   return `<div class="tarjeta-l">
     <div class="tit"><b>Tarjeta de lealtad</b><span>${l.visitas} visita${l.visitas===1?'':'s'} en total</span></div>
     <div class="sellos">${sellos}</div>
@@ -336,7 +336,6 @@ function textoAjustadoIzq(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let li
   for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
   ctx.fillText(lin,x,ys); return ys; }
 async function generarTarjeta(k){
-  if(lealtad(k.id).n===5) return generarTarjetaMano(k);
   await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
@@ -371,7 +370,7 @@ async function generarTarjeta(k){
 }
 function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
   return (l.enCiclo===0&&l.disponibles>0) ? `¡Felicidades ${nom}! 💅 Completaste tu tarjeta Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
-    : `¡Gracias por tu visita, ${nom}! 💅 Ya llevas ${l.enCiclo} de ${l.n} ${l.n===5?'uñas pintadas':'visitas'} en tu tarjeta Baddies Studio.`; }
+    : `¡Gracias por tu visita, ${nom}! 💅 Ya llevas ${l.enCiclo} de ${l.n} estrellas en tu tarjeta Baddies Studio.`; }
 async function enviarTarjeta(k){
   const t=await generarTarjeta(k); const file=new File([t.blob],`tarjeta-${k.nombre.split(' ')[0].toLowerCase()}.png`,{type:'image/png'});
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text:textoTarjeta(k)}); return; } }
@@ -878,7 +877,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.9</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.9.1</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
