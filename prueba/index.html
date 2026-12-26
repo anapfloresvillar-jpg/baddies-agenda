@@ -221,6 +221,7 @@ function datosIniciales(){
     usarAnticipo:false,
     lealtad:{activo:true, visitas:5, beneficio:''},
     bloqueos:{},          // días marcados como no disponibles
+    vacaciones:[],        // periodos {id, ini, fin, nota}
     mensajes:{},          // textos de WhatsApp editados (vacío = mensaje original)
     pocaHoras:3,          // menos de estas horas libres = pocos espacios
     clientas:[], citas:[]
@@ -479,7 +480,7 @@ function vAgenda(){
     </div>
     <div class="semana" id="semana">${tira}</div>
     ${diaSel!==hoy?'<button class="btn-txt" data-hoy style="padding:0 0 8px">Ir a hoy</button>':''}
-    ${D.bloqueos[diaSel]?'<div class="aviso" style="margin-bottom:10px">Marcaste este día como no disponible.</div>':''}
+    ${enVacaciones(diaSel)?`<div class="aviso" style="margin-bottom:10px;background:var(--vino-claro);color:var(--vino-osc)">🌴 Estás de vacaciones${enVacaciones(diaSel).nota?` (${esc(enVacaciones(diaSel).nota)})`:''}.</div>`:(D.bloqueos[diaSel]?'<div class="aviso" style="margin-bottom:10px">Marcaste este día como no disponible.</div>':'')}
     <p class="muted" style="margin:4px 0 12px">${h.abierto ? `Horario: ${hora12(h.ini)} – ${hora12(h.fin)}` : 'Día cerrado (puedes agendar como excepción)'}</p>`;
 
   const activas = lista.filter(c=>c.estado!=='cancelada');
@@ -503,7 +504,7 @@ function vAgenda(){
         </div></div>`;
     });
     // huecos libres dentro del horario
-    if(h.abierto){
+    if(h.abierto && !enVacaciones(diaSel) && !D.bloqueos[diaSel]){
       const libres = huecos(diaSel, activas, h);
       if(libres.length) html += `<h3>Espacios libres</h3>` + libres.map(l=>
         `<div class="card libre" data-nueva-hora="${aHora(l[0])}">${hora12(aHora(l[0]))} – ${hora12(aHora(l[1]))} · ${durTxt(l[1]-l[0])}</div>`).join('');
@@ -517,9 +518,12 @@ function vAgenda(){
 /* ============ OCUPACIÓN DEL MES ============ */
 let mesOc = (()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;})();
 // estado de un día: disp | poca | llena | cerr ; libre = minutos libres aprovechables (huecos de 45 min o más)
+function enVacaciones(iso){ return (D.vacaciones||[]).find(v=>iso>=v.ini && iso<=v.fin) || null; }
+function fechaCorta(iso){ const d=deISO(iso); return `${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`; }
 function estadoDia(iso){
   const d=deISO(iso), h=D.horario[d.getDay()], hoy=fISO(new Date());
   const pasado = iso<hoy;
+  const vac=enVacaciones(iso); if(vac) return {e:'cerr', libre:0, pasado, motivo:vac.nota||'Vacaciones', vac:true};
   if(D.bloqueos[iso]) return {e:'cerr', libre:0, pasado, motivo:'Bloqueado'};
   if(!h.abierto) return {e:'cerr', libre:0, pasado, motivo:'Cerrado'};
   let cursor=aMin(h.ini); const fin=aMin(h.fin), total=fin-cursor;
@@ -541,7 +545,7 @@ function vMes(){
   let celdas=['L','M','M','J','V','S','D'].map(x=>`<div class="dn">${x}</div>`).join('') + '<div></div>'.repeat(offset);
   dias.forEach(iso=>{ const s=estadoDia(iso); if(!s.pasado) cuenta[s.e]++;
     const hrs=s.libre? (s.libre>=60? Math.floor(s.libre/60)+(s.libre%60>=30?'½':'')+' h' : s.libre+'m') : '';
-    celdas+=`<button class="c ${s.e} ${s.pasado?'pas':''} ${iso===hoy?'hoy':''}" data-dia-mes="${iso}">${deISO(iso).getDate()}<small>${s.e==='cerr'||s.pasado?'':hrs}</small></button>`; });
+    celdas+=`<button class="c ${s.e} ${s.pasado?'pas':''} ${iso===hoy?'hoy':''}" data-dia-mes="${iso}">${deISO(iso).getDate()}<small>${s.vac&&!s.pasado?'vac.':(s.e==='cerr'||s.pasado?'':hrs)}</small></button>`; });
   $('#vista').innerHTML=`
     <div class="nav-fecha">
       <button class="btn-txt" data-mes-oc="-1">‹</button>
@@ -568,14 +572,46 @@ function vMes(){
       <div class="kpi"><small>Cerrados</small><b>${cuenta.cerr}</b></div>
     </div>
     ${y===new Date().getFullYear()&&m===new Date().getMonth()+1?'<p class="muted">Los totales cuentan desde hoy.</p>':'<div style="height:12px"></div>'}
-    <button class="btn" data-compartir-mes>Crear imagen para Instagram</button>`;
+    <button class="btn" data-compartir-mes>Crear imagen para Instagram</button>
+    <h3>Vacaciones</h3>
+    <div class="card">
+      ${(()=>{ const hoy=fISO(new Date()); const prox=(D.vacaciones||[]).filter(v=>v.fin>=hoy).sort((a,b)=>a.ini.localeCompare(b.ini));
+        return prox.length ? prox.map(v=>`<div class="lista-item"><div><b>${esc(v.nota||'Vacaciones')}</b><div class="muted">${v.ini===v.fin?fechaLarga(deISO(v.ini)):`Del ${fechaCorta(v.ini)} al ${fechaCorta(v.fin)}`} · ${diasEntre(v.ini,v.fin)} día${diasEntre(v.ini,v.fin)===1?'':'s'}</div></div><button class="btn-txt" data-quitar-vac="${v.id}">Quitar</button></div>`).join('')
+          : '<p class="muted" style="margin:0">No tienes vacaciones programadas.</p>'; })()}
+      <button class="btn-2" style="width:100%;margin-top:10px" data-nueva-vac>+ Agregar vacaciones</button>
+    </div>`;
 }
 
+function diasEntre(a,b){ return Math.round((deISO(b)-deISO(a))/86400000)+1; }
+function formVacaciones(){
+  const hoy=fISO(new Date());
+  abrirHoja(`<div class="hoja-top"><h2>Agregar vacaciones</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
+    <form id="fVac">
+      <div class="fila"><div><label>Desde</label><input type="date" name="ini" value="${hoy}" required></div>
+        <div><label>Hasta</label><input type="date" name="fin" value="${hoy}" required></div></div>
+      <label>Nota (opcional)</label><input name="nota" placeholder="Vacaciones, curso, viaje…">
+      <div id="avVac"></div>
+      <div style="height:14px"></div>
+      <button class="btn" type="submit">Guardar vacaciones</button>
+      <p class="muted">Esos días saldrán como "no disponible" en tu calendario y en la imagen para Instagram.</p>
+    </form>`);
+  const f=$('#fVac');
+  const revisar=()=>{ let ini=f.ini.value, fin=f.fin.value; const av=$('#avVac');
+    if(!ini||!fin){ av.innerHTML=''; return; }
+    if(fin<ini){ av.innerHTML='<div class="aviso error">La fecha "hasta" es antes que "desde".</div>'; return; }
+    const cs=D.citas.filter(c=>c.fecha>=ini&&c.fecha<=fin&&c.estado==='agendada').sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+    av.innerHTML = `<p class="muted" style="margin:10px 0 0">${diasEntre(ini,fin)} día${diasEntre(ini,fin)===1?'':'s'} de vacaciones.</p>` + (cs.length?`<div class="aviso">Ojo: tienes ${cs.length} cita${cs.length===1?'':'s'} agendada${cs.length===1?'':'s'} en esas fechas. No se borran; reagéndalas o avísales a tus clientas.<br>${cs.slice(0,6).map(c=>`· ${fechaCorta(c.fecha)} ${hora12(c.hora)} – ${esc(clienta(c.clientaId)?.nombre||'')}`).join('<br>')}${cs.length>6?'<br>…':''}</div>`:''); };
+  f.ini.addEventListener('change',()=>{ if(f.fin.value<f.ini.value) f.fin.value=f.ini.value; revisar(); });
+  f.fin.addEventListener('change',revisar); revisar();
+  f.addEventListener('submit',e=>{ e.preventDefault(); if(f.fin.value<f.ini.value){ aviso('Revisa las fechas'); return; }
+    D.vacaciones=D.vacaciones||[]; D.vacaciones.push({id:uid(), ini:f.ini.value, fin:f.fin.value, nota:f.nota.value.trim()});
+    guardar(); cerrarHoja(); render(); aviso('Vacaciones guardadas 🌴'); });
+}
 function hojaDiaMes(iso){
   const s=estadoDia(iso), d=deISO(iso), n=D.citas.filter(c=>c.fecha===iso&&c.estado!=='cancelada').length;
   abrirHoja(`<div class="hoja-top"><h2>${fechaLarga(d)}</h2><button class="btn-txt" data-cerrar>Cerrar</button></div>
     <p><b>${ETQ[s.e]}</b>${s.motivo?` · ${s.motivo}`:''}<br><span class="muted">${n} cita${n===1?'':'s'}${s.libre?` · ${durTxt(s.libre)} libres`:''}</span></p>
-    <button class="btn-2" style="width:100%" data-bloquear="${iso}">${D.bloqueos[iso]?'Quitar bloqueo (volver a disponible)':'Marcar como no disponible'}</button>
+    ${s.vac?`<p class="muted">Este día es parte de tus vacaciones. Para cambiarlas, ve a la sección Vacaciones abajo del calendario.</p>`:`<button class="btn-2" style="width:100%" data-bloquear="${iso}">${D.bloqueos[iso]?'Quitar bloqueo (volver a disponible)':'Marcar como no disponible'}</button>`}
     <div style="height:10px"></div>
     <button class="btn" data-ir-dia="${iso}">Ver agenda de este día</button>`);
 }
@@ -735,7 +771,8 @@ function formCita(cita, preset={}){
     if(f.fecha.value && f.hora.value && f.duracion.value){
       const d=deISO(f.fecha.value), h=D.horario[d.getDay()];
       const a=aMin(f.hora.value), b=a+Number(f.duracion.value);
-      if(!h.abierto) msgs.push(['aviso',`${DIAS[d.getDay()]} normalmente no abres. Se agendará como excepción.`]);
+      if(enVacaciones(f.fecha.value)) msgs.push(['aviso error',`Ese día estás de vacaciones. Si la agendas, se guardará de todos modos.`]);
+      else if(!h.abierto) msgs.push(['aviso',`${DIAS[d.getDay()]} normalmente no abres. Se agendará como excepción.`]);
       else if(a<aMin(h.ini)||b>aMin(h.fin)) msgs.push(['aviso',`Termina a las ${hora12(aHora(b))}, fuera de tu horario (${hora12(h.ini)} – ${hora12(h.fin)}).`]);
       D.citas.filter(x=>x.fecha===f.fecha.value && x.id!==c.id && x.estado!=='cancelada').forEach(x=>{
         const xa=aMin(x.hora), xb=xa+x.duracion;
@@ -927,7 +964,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.10.2</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.11</p>`;
   $('#vista').querySelectorAll('h3').forEach(t=>{ const card=t.nextElementSibling; const id=t.textContent.trim();
     const d=document.createElement('details'); d.className='sec'; d.dataset.sec=id; if(abiertos.has(id)) d.open=true;
     const s=document.createElement('summary'); s.textContent=id; d.appendChild(s); t.replaceWith(d); if(card) d.appendChild(card);
@@ -1044,6 +1081,8 @@ document.addEventListener('click', e=>{
   if('importar' in ds){ $('#archivo').click(); return; }
   if(ds.mesOc){ let [y,m]=mesOc.split('-').map(Number); m+=Number(ds.mesOc); if(m<1){m=12;y--;} if(m>12){m=1;y++;} mesOc=`${y}-${pad(m)}`; render(); return; }
   if(ds.diaMes){ hojaDiaMes(ds.diaMes); return; }
+  if('nuevaVac' in ds){ formVacaciones(); return; }
+  if(ds.quitarVac){ const v=(D.vacaciones||[]).find(x=>x.id===ds.quitarVac); pedirConfirmacion(`Se quitarán las vacaciones ${v.ini===v.fin?'del '+fechaCorta(v.ini):'del '+fechaCorta(v.ini)+' al '+fechaCorta(v.fin)}.`,()=>{ D.vacaciones=D.vacaciones.filter(x=>x.id!==ds.quitarVac); }); return; }
   if(ds.bloquear){ if(D.bloqueos[ds.bloquear]) delete D.bloqueos[ds.bloquear]; else D.bloqueos[ds.bloquear]=true; guardar(); cerrarHoja(); render(); aviso('Listo'); return; }
   if(ds.irDia){ diaSel=ds.irDia; tab='agenda'; cerrarHoja(); render(); window.scrollTo(0,0); return; }
   if('compartirMes' in ds){ compartirMes(); return; }
