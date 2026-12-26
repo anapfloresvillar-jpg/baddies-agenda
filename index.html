@@ -254,7 +254,7 @@ function lealtad(clientaId){
 const ESTRELLA='<svg viewBox="0 0 24 24"><path fill="#783F54" d="M12 1c.6 6.2 4.8 10.4 11 11-6.2.6-10.4 4.8-11 11-.6-6.2-4.8-10.4-11-11C7.2 11.4 11.4 7.2 12 1z"/></svg>';
 function tarjetaLealtad(k){
   const l=lealtad(k.id); if(!l.activo) return '';
-  let sellos=''; if(l.n===5){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<img src="mano-${ll}.webp" alt="${ll} de 5 uñas pintadas" style="width:150px;display:block;margin:4px auto 0">`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
+  let sellos=''; if(false){ const ll=(l.enCiclo===0&&l.disponibles>0)?5:l.enCiclo; sellos=`<img src="mano-sb-${ll}.webp" alt="${ll} de 5 uñas pintadas" style="width:150px;display:block;margin:4px auto 0">`; } else for(let i=0;i<l.n;i++) sellos+=`<div class="sello ${i<l.enCiclo?'lleno':''}">${i<l.enCiclo?ESTRELLA:''}</div>`;
   return `<div class="tarjeta-l">
     <div class="tit"><b>Tarjeta de lealtad</b><span>${l.visitas} visita${l.visitas===1?'':'s'} en total</span></div>
     <div class="sellos">${sellos}</div>
@@ -307,32 +307,34 @@ function svgAImagen(svg){ return new Promise(ok=>{ const im=new Image(); im.onlo
 async function generarTarjetaMano(k){
   await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? 5 : l.enCiclo;
-  const W=1080, cx=80, cy=330, cw=W-160, ch=1000, H=cy+ch+150;
-  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
-  const VINO='#783F54', ROSA='#EDDCE4', CLARO='#E3C6D3';
+  const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const VINO='#783F54', ROSA='#EDDCE4', SUAVE='rgba(120,63,84,.72)';
   x.fillStyle=ROSA; x.fillRect(0,0,W,H);
-  const logo=await cargarLogo(); if(logo){ const lw=600, lh=lw*logo.height/logo.width; x.drawImage(logo,(W-lw)/2,80,lw,lh); }
-  // tarjeta con la mano saliendo desde abajo
-  x.save(); x.beginPath(); x.roundRect(cx,cy,cw,ch,48); x.fillStyle=VINO; x.fill(); x.clip();
-  estrella(x,cx+cw-80,cy+80,26,'rgba(237,220,228,.35)'); estrella(x,cx+cw-130,cy+130,12,'rgba(237,220,228,.35)'); estrella(x,cx+95,cy+620,16,'rgba(237,220,228,.3)');
-  const mano=await new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=`mano-${llenas}.webp`; });
-  if(mano){ const mh=700, mw=mh*mano.width/mano.height; x.drawImage(mano,(W-mw)/2+20,cy+ch-mh+100,mw,mh); }
-  x.restore();
-  x.textAlign='center'; x.fillStyle=CLARO; x.font=`600 34px ${Q}`; x.fillText('Tarjeta de lealtad',W/2,cy+90);
-  x.fillStyle='#fff'; x.font=`58px ${T}`; x.fillText(k.nombre.split(' ')[0],W/2,cy+170);
+  [[980,120,26],[930,190,12],[90,1180,20],[470,1270,12]].forEach(([a,b,r])=>estrella(x,a,b,r,'rgba(120,63,84,.28)'));
+  // mano grande que entra desde abajo a la derecha
+  const mano=await new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=`mano-sb-${llenas}.webp`; });
+  if(mano){ const mh=1080, mw=mh*mano.width/mano.height; x.drawImage(mano,W-mw-12,H-mh+60,mw,mh); }
+  // columna de texto a la izquierda
+  const logo=await cargarLogo(); if(logo){ const lw=300, lh=lw*logo.height/logo.width; x.drawImage(logo,80,80,lw,lh); }
+  x.textAlign='left'; const X=84;
+  x.fillStyle=SUAVE; x.font=`600 32px ${Q}`; x.fillText('Tarjeta de lealtad',X,330);
+  x.fillStyle=VINO; x.font=`104px ${T}`; x.fillText(k.nombre.split(' ')[0],X,440);
   if(completa){
-    x.font=`50px ${T}`; x.fillText('¡Tarjeta completa!',W/2,cy+260);
-    x.fillStyle=CLARO; x.font=`600 34px ${Q}`; textoAjustado(x,'Ganaste '+l.beneficio,W/2,cy+320,cw-160,44);
+    x.font=`52px ${T}`; x.fillText('¡Tarjeta completa!',X,540);
+    x.fillStyle=SUAVE; x.font=`600 34px ${Q}`; const fin=textoAjustadoIzq(x,'Ganaste '+l.beneficio,X,600,430,46);
+    x.fillStyle=VINO; x.font=`36px ${T}`; textoAjustadoIzq(x,'Lo aplicamos en tu próxima cita',X,fin+80,430,46);
   } else {
-    x.font=`56px ${T}`; x.fillText(`${llenas} de 5`,W/2,cy+260);
-    x.fillStyle=CLARO; x.font=`500 34px ${Q}`;
-    textoAjustado(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada 5 visitas ganas ${l.beneficio}`, W/2, cy+320, cw-160, 44);
+    x.font=`700 46px ${Q}`; x.fillText(`${llenas} de 5 uñas`,X,530);
+    x.fillStyle=SUAVE; x.font=`500 32px ${Q}`;
+    const fin=textoAjustadoIzq(x, llenas ? `Te falta${l.faltan===1?'':'n'} ${l.faltan} visita${l.faltan===1?'':'s'} para ${l.beneficio}` : `Cada 5 visitas ganas ${l.beneficio}`, X, 590, 400, 44);
+    x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText('¡Gracias por tu visita!',X,fin+90);
   }
-  x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-60);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
 }
+function textoAjustadoIzq(ctx,txt,x,y,maxW,lh){ const pal=txt.split(' '); let lin='', ys=y;
+  for(const w of pal){ const t=lin?lin+' '+w:w; if(ctx.measureText(t).width>maxW && lin){ ctx.fillText(lin,x,ys); lin=w; ys+=lh; } else lin=t; }
+  ctx.fillText(lin,x,ys); return ys; }
 async function generarTarjeta(k){
-  if(lealtad(k.id).n===5) return generarTarjetaMano(k);
   await cargarAnton(); const T='"DM Serif Display", Georgia, serif', Q='Quicksand, sans-serif';
   const l=lealtad(k.id), completa = l.enCiclo===0 && l.disponibles>0, llenas = completa ? l.n : l.enCiclo;
   const W=1080, cx=80, cy=330, cw=W-160, n=l.n, porFila=n<=5?n:Math.ceil(n/2), filas=Math.ceil(n/porFila), d=Math.min(150,(cw-120)/porFila-20), gap=(cw-120-porFila*d)/(porFila-1||1);
@@ -874,7 +876,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.8</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.9.1</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
