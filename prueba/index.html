@@ -208,6 +208,7 @@ function datosIniciales(){
     usarAnticipo:false,
     lealtad:{activo:true, visitas:5, beneficio:''},
     bloqueos:{},          // días marcados como no disponibles
+    mensajes:{},          // textos de WhatsApp editados (vacío = mensaje original)
     pocaHoras:3,          // menos de estas horas libres = pocos espacios
     clientas:[], citas:[]
   };
@@ -368,7 +369,25 @@ async function generarTarjeta(k){
   x.fillStyle=VINO; x.font=`38px ${T}`; x.fillText(completa?'Lo aplicamos en tu próxima cita':'¡Gracias por tu visita!',W/2,H-58);
   return new Promise(ok=>cv.toBlob(b=>ok({blob:b, url:cv.toDataURL('image/png'), completa, llenas}),'image/png'));
 }
-function textoTarjeta(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
+/* ---- mensajes de WhatsApp editables ---- */
+const MENSAJES={
+  recordatorio:{titulo:'Recordatorio de cita', ayuda:'Se manda desde una cita con el botón "Recordatorio WhatsApp".',
+    original:'¡Hola {nombre}! 💅 Te recuerdo tu cita en Baddies Studio el {fecha} a las {hora} para {servicio}. ¡Te espero!',
+    vars:['nombre','fecha','hora','servicio']},
+  progreso:{titulo:'Tarjeta de lealtad: estrella ganada', ayuda:'Acompaña la imagen de la tarjeta cuando la clienta gana una estrella.',
+    original:'¡Gracias por tu visita, {nombre}! 💅 Ya llevas {llevas} de {total} estrellas en tu tarjeta Baddies Studio.',
+    vars:['nombre','llevas','total','faltan','beneficio']},
+  completa:{titulo:'Tarjeta de lealtad: completa', ayuda:'Acompaña la tarjeta cuando la clienta junta todas sus estrellas.',
+    original:'¡Felicidades {nombre}! 💅 Completaste tu tarjeta Baddies Studio y ganaste {beneficio}. ¡Lo aplicamos en tu próxima cita!',
+    vars:['nombre','total','beneficio']}
+};
+const ETQ_VAR={nombre:'Nombre',fecha:'Fecha',hora:'Hora',servicio:'Servicio',llevas:'Estrellas que lleva',total:'Total de estrellas',faltan:'Le faltan',beneficio:'Beneficio'};
+function plantilla(tipo){ const t=(D.mensajes||{})[tipo]; return (t&&t.trim())?t:MENSAJES[tipo].original; }
+function rellenar(txt,v){ return txt.replace(/\{(\w+)\}/g,(m,k)=> v[k]!==undefined? v[k] : m); }
+function varsTarjeta(k){ const l=lealtad(k.id); return {nombre:k.nombre.split(' ')[0], llevas:l.enCiclo, total:l.n, faltan:l.faltan, beneficio:l.beneficio}; }
+function textoTarjeta(k){ const l=lealtad(k.id);
+  return rellenar(plantilla((l.enCiclo===0&&l.disponibles>0)?'completa':'progreso'), varsTarjeta(k)); }
+function textoTarjetaViejo(k){ const l=lealtad(k.id), nom=k.nombre.split(' ')[0];
   return (l.enCiclo===0&&l.disponibles>0) ? `¡Felicidades ${nom}! 💅 Completaste tu tarjeta Baddies Studio y ganaste ${l.beneficio}. ¡Lo aplicamos en tu próxima cita!`
     : `¡Gracias por tu visita, ${nom}! 💅 Ya llevas ${l.enCiclo} de ${l.n} estrellas en tu tarjeta Baddies Studio.`; }
 async function enviarTarjeta(k){
@@ -749,7 +768,7 @@ function recordatorio(c){
   const k=clienta(c.clientaId); if(!k?.tel) return;
   const d=deISO(c.fecha);
   const servs=c.servicios.map(id=>servicio(id)?.nombre).filter(Boolean).join(' + ');
-  const txt=`¡Hola ${k.nombre.split(' ')[0]}! 💅 Te recuerdo tu cita en Baddies Studio el ${fechaLarga(d).toLowerCase()} a las ${hora12(c.hora)} para ${servs.toLowerCase()}. ¡Te espero!`;
+  const txt=rellenar(plantilla('recordatorio'),{nombre:k.nombre.split(' ')[0], fecha:fechaLarga(d).toLowerCase(), hora:hora12(c.hora), servicio:servs.toLowerCase()});
   window.open(`https://wa.me/${telLimpio(k.tel)}?text=${encodeURIComponent(txt)}`,'_blank');
 }
 
@@ -859,6 +878,18 @@ function vAjustes(){
     <h3>Ocupación del mes</h3>
     <div class="card"><label style="margin-top:0">Un día tiene "pocos espacios" si le quedan menos de (horas libres)</label>
       <input type="number" id="pocaHoras" inputmode="numeric" min="1" max="12" value="${D.pocaHoras}"></div>
+    <h3>Mensajes de WhatsApp</h3>
+    <div class="card">
+      <p class="muted" style="margin-top:0">Toca un dato para insertarlo donde está el cursor. La app lo cambia por la información real de cada clienta.</p>
+      ${Object.entries(MENSAJES).map(([k,m])=>`<div style="margin-bottom:18px">
+        <label style="margin-top:6px">${m.titulo}</label>
+        <p class="muted" style="margin:0 0 6px;font-size:13px">${m.ayuda}</p>
+        <textarea data-msg="${k}" rows="4">${esc(plantilla(k))}</textarea>
+        <div class="servs" style="margin-top:6px">${m.vars.map(v=>`<button type="button" class="serv" style="padding:6px 10px;font-size:13px" data-insertar="${k}|${v}">+ ${ETQ_VAR[v]}</button>`).join('')}</div>
+        <div class="aviso" style="background:var(--crema-2);color:var(--texto);margin-top:8px" data-vista="${k}"></div>
+        <button type="button" class="btn-txt" style="padding:6px 0" data-restaurar-msg="${k}">Restaurar mensaje original</button>
+      </div>`).join('')}
+    </div>
     <h3>Tarjeta de lealtad</h3>
     <div class="card">
       <div class="switch"><span>Usar tarjeta de lealtad</span><input type="checkbox" id="lActivo" ${D.lealtad.activo?'checked':''}></div>
@@ -877,7 +908,7 @@ function vAjustes(){
       <div class="fila"><button class="btn-2" data-exportar>Hacer respaldo</button><button class="btn-2" data-importar>Cargar respaldo</button></div>
       <input type="file" id="archivo" hidden>
     </div>
-    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.9.1</p>`;
+    <p class="muted" style="text-align:center">Baddies Studio · Agenda v1.10</p>`;
   document.querySelectorAll('[data-h-abierto],[data-h-ini],[data-h-fin]').forEach(el=>el.addEventListener('change',()=>{
     const i=el.dataset.hAbierto??el.dataset.hIni??el.dataset.hFin;
     if('hAbierto' in el.dataset) D.horario[i].abierto=el.checked;
@@ -887,6 +918,16 @@ function vAjustes(){
   }));
   $('#margen').addEventListener('change',e=>{D.margen=Math.max(0,Number(e.target.value)||0); guardar(); aviso('Guardado');});
   $('#pocaHoras').addEventListener('change',e=>{D.pocaHoras=Math.min(12,Math.max(1,Number(e.target.value)||3)); e.target.value=D.pocaHoras; guardar(); aviso('Guardado');});
+  const EJ={nombre:'Lupita', fecha:'sábado 10 de enero', hora:'11:00 am', servicio:'uñas acrílicas', llevas:3, total:Number(D.lealtad.visitas)||5, faltan:(Number(D.lealtad.visitas)||5)-3, beneficio:(D.lealtad.beneficio||'').trim()||'tu beneficio'};
+  const vista=k=>{ const ta=document.querySelector(`[data-msg="${k}"]`); document.querySelector(`[data-vista="${k}"]`).innerHTML='<b>Así se verá:</b><br>'+esc(rellenar(ta.value.trim()||MENSAJES[k].original,EJ)); };
+  document.querySelectorAll('[data-msg]').forEach(ta=>{ const k=ta.dataset.msg; vista(k);
+    ta.addEventListener('input',()=>{ vista(k); D.mensajes=D.mensajes||{}; D.mensajes[k]=ta.value===MENSAJES[k].original?'':ta.value; clearTimeout(ta._t); ta._t=setTimeout(()=>{guardar();},400); });
+    ta.addEventListener('change',()=>{ guardar(); aviso('Mensaje guardado'); }); });
+  document.querySelectorAll('[data-insertar]').forEach(b=>b.addEventListener('click',()=>{ const [k,v]=b.dataset.insertar.split('|'); const ta=document.querySelector(`[data-msg="${k}"]`);
+    const ini=ta.selectionStart??ta.value.length, fin=ta.selectionEnd??ini; const ins=`{${v}}`;
+    ta.value=ta.value.slice(0,ini)+ins+ta.value.slice(fin); ta.focus(); ta.setSelectionRange(ini+ins.length,ini+ins.length); ta.dispatchEvent(new Event('input')); ta.dispatchEvent(new Event('change')); }));
+  document.querySelectorAll('[data-restaurar-msg]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.restaurarMsg; const ta=document.querySelector(`[data-msg="${k}"]`);
+    ta.value=MENSAJES[k].original; D.mensajes[k]=''; guardar(); vista(k); aviso('Mensaje original restaurado'); }));
   $('#lActivo').addEventListener('change',e=>{D.lealtad.activo=e.target.checked; guardar(); aviso(e.target.checked?'Tarjeta activada':'Tarjeta desactivada');});
   $('#lVisitas').addEventListener('change',e=>{D.lealtad.visitas=Math.min(20,Math.max(1,Number(e.target.value)||5)); e.target.value=D.lealtad.visitas; guardar(); aviso('Guardado');});
   $('#lBeneficio').addEventListener('change',e=>{D.lealtad.beneficio=e.target.value.trim(); guardar(); aviso('Beneficio guardado');});
